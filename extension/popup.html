@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Dev — Notes & AI</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="ud-header">
+    <div class="ud-brand">
+      <img src="icons/icon-32.png" alt="" width="24" height="24" />
+      <div>
+        <h1>Universal Dev</h1>
+        <p class="ud-sub">Notes · AI · Free</p>
+      </div>
+    </div>
+    <button id="themeToggle" class="ud-icon-btn" title="থিম বদলাও" aria-label="থিম বদলাও">🌙</button>
+  </header>
+
+  <nav class="ud-tabs" role="tablist">
+    <button class="ud-tab active" data-tab="notes" role="tab">📝 নোট</button>
+    <button class="ud-tab" data-tab="ai" role="tab">🤖 AI</button>
+    <button class="ud-tab" data-tab="about" role="tab">ℹ️ সম্পর্কে</button>
+  </nav>
+
+  <!-- ── NOTES TAB ──────────────────────────────────────────────────────── -->
+  <section id="tab-notes" class="ud-panel active">
+    <form id="noteForm" class="ud-form">
+      <textarea id="noteInput" maxlength="2000" rows="3"
+        placeholder="নোট লেখো… (Ctrl+Enter দিয়ে সেভ)" aria-label="নতুন নোট"></textarea>
+      <div class="ud-form-row">
+        <span id="charCount" class="ud-hint">0 / 2000</span>
+        <span class="ud-form-actions">
+          <button type="button" id="grabSelection" class="ud-btn" title="পেজে সিলেক্ট করা টেক্সট নাও">পেজ থেকে</button>
+          <button type="submit" id="saveBtn" class="ud-btn ud-btn-primary">সেভ</button>
+        </span>
+      </div>
+    </form>
+
+    <div class="ud-toolbar">
+      <input id="search" type="search" placeholder="খোঁজো…" aria-label="নোট খোঁজো" />
+      <span id="count" class="ud-hint">0</span>
+    </div>
+
+    <ul id="noteList" class="ud-list" aria-live="polite"></ul>
+    <p id="empty" class="ud-empty" hidden>এখনো কোনো নোট নেই ✨</p>
+
+    <div class="ud-actions ud-actions-footer">
+      <button id="exportBtn" class="ud-btn">Export JSON</button>
+      <button id="clearDoneBtn" class="ud-btn">সম্পন্ন মুছো</button>
+    </div>
+  </section>
+
+  <!-- ── AI TAB ────────────────────────────────────────────────────────── -->
+  <section id="tab-ai" class="ud-panel">
+    <div id="aiStatus" class="ud-ai-status"></div>
+
+    <div class="ud-ai-tools">
+      <button class="ud-chip" data-action="summarize-page">📄 এই পেজ সারাংশ</button>
+      <button class="ud-chip" data-action="summarize-selection">✂️ সিলেকশন সারাংশ</button>
+      <button class="ud-chip" data-action="translate-selection">🌐 সিলেকশন অনুবাদ</button>
+      <button class="ud-chip" data-action="detect-language">🔍 ভাষা চিনো</button>
+    </div>
+
+    <div class="ud-ai-chat" id="aiChat"></div>
+
+    <form id="aiForm" class="ud-ai-form">
+      <textarea id="aiInput" rows="2" maxlength="4000"
+        placeholder="AI-কে কিছু জিজ্ঞেস করো… (Enter = পাঠাও)" aria-label="AI prompt"></textarea>
+      <div class="ud-form-row">
+        <span id="aiCharCount" class="ud-hint">0 / 4000</span>
+        <button type="submit" id="aiSend" class="ud-btn ud-btn-primary">পাঠাও</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ── ABOUT TAB ─────────────────────────────────────────────────────── -->
+  <section id="tab-about" class="ud-panel">
+    <div class="ud-about">
+      <img src="icons/icon-64.png" alt="" width="56" height="56" class="ud-about-icon" onerror="this.style.display='none'" />
+      <h2>Universal Dev</h2>
+      <p class="ud-about-sub">সংস্করণ 1.0.0 · সম্পূর্ণ ফ্রি</p>
+      <span class="ud-badge">কোনো লিমিট নেই · কোনো অ্যাকাউন্ট নেই</span>
+
+      <div class="ud-about-card">
+        <h3>ডেভেলপার</h3>
+        <a href="https://github.com/iamtanzir" target="_blank" rel="noopener">Tanzir Ahmed</a>
+        <p class="ud-hint">github.com/iamtanzir</p>
+      </div>
+
+      <div class="ud-about-card">
+        <h3>সাপোর্ট</h3>
+        <p>অ্যাপটা কাজে লাগলে এক কাপ কফি দিয়ে উৎসাহ দিতে পারো ☕</p>
+        <a class="ud-btn ud-btn-primary" href="https://www.supportkori.com/tanzirahmed" target="_blank" rel="noopener">Support for Buying Coffee</a>
+      </div>
+
+      <div class="ud-about-card">
+        <h3>সোর্স কোড</h3>
+        <a href="https://github.com/iamtanzir/Universal-Dev" target="_blank" rel="noopener">github.com/iamtanzir/Universal-Dev</a>
+        <p class="ud-hint">MIT লাইসেন্স · fork, বদলাও, ব্যবহার করো</p>
+      </div>
+
+      <div class="ud-about-card">
+        <h3>AI টুলচেইন</h3>
+        <p class="ud-hint">
+          Chrome Built-in AI (Gemini Nano) · Prompt · Summarizer · Translator · Language Detector.
+          Chrome 138+ লাগে; অন্য ব্রাউজারে graceful fallback দেখাবে।
+        </p>
+      </div>
+
+      <p class="ud-credit">MIT © 2026 Tanzir Ahmed</p>
+    </div>
+  </section>
+
+  <div class="ud-toast" id="toast"></div>
+
+  <script src="ud-api.js"></script>
+  <script src="ai.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
