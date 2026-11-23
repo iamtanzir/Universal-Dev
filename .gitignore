@@ -1,0 +1,40 @@
+# Build output (dist/ is committed so zips ship in the repo)
+build/
+.dart_tool/
+.packages
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Android
+app/android/.gradle/
+app/android/app/upload-keystore.jks
+app/android/key.properties
+app/android/local.properties
+
+# iOS / macOS
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/ephemeral/
+app/macos/Pods/
+app/macos/Flutter/ephemeral/
+
+# Windows / Linux / Web
+app/windows/flutter/ephemeral/
+app/linux/flutter/ephemeral/
+
+# Signing material — কখনো commit করো না
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# node
+node_modules/

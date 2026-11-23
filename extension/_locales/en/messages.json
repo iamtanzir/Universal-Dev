@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Universal Dev — Quick Notes",
+    "description": "Extension name"
+  },
+  "extDesc": {
+    "message": "Save notes from any page. Offline, free, no account needed.",
+    "description": "Extension description"
+  }
+}
