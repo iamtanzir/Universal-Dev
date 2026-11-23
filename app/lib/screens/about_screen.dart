@@ -147,7 +147,7 @@ class AboutScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.code),
               title: const Text('github.com/iamtanzir/Universal-Dev'),
-              subtitle: const Text('MIT লাইসেন্স · fork, বদলাও, ব্যবহার করো'),
+              subtitle: const Text('MIT লাইসেন্স · ক্রেডিট বাধ্যতামূলক'),
               trailing: const Icon(Icons.open_in_new, size: 18),
               onTap: () => _open(context, LinkService.repoUrl),
             ),

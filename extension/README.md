@@ -79,5 +79,5 @@ pwsh -File build.ps1
 
 ## লাইসেন্স
 
-MIT © 2026 [Tanzir Ahmed](https://github.com/iamtanzir) ·
+MIT © 2026 [Tanzir Ahmed](https://github.com/iamtanzir) · ক্রেডিট বাধ্যতামূলক ·
 [☕ Support](https://www.supportkori.com/tanzirahmed)
