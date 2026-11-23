@@ -111,3 +111,7 @@ pwsh -File tool\release.ps1               # সব zip একসাথে → di
 ## লাইসেন্স
 
 MIT © 2026 [Tanzir Ahmed](https://github.com/iamtanzir)
+
+কোড fork/বদলানো/বিক্রি করা যাবে — কিন্তু **ক্রেডিট "Tanzir Ahmed" সবসময় থাকতে হবে**,
+কোনো কপি, derivative, rebrand বা redistribution-এ সেটা সরানো/বদলানো যাবে না।
+বিস্তারিত: [LICENSE](LICENSE) ও [NOTICE](NOTICE)।
