@@ -30,17 +30,16 @@ jobs:
       - name: Restore keystore
         working-directory: ${{ env.APP_DIR }}
         run: |
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
-            cat > android/key.properties <<EOF
-            storeFile=upload-keystore.jks
-            storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
-            keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-            keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-            EOF
+          KEYSTORE="${{ secrets.ANDROID_KEYSTORE_BASE64 }}"
+          if [ -n "$KEYSTORE" ] && printf '%s' "$KEYSTORE" | base64 -d > /tmp/keystore.jks 2>/dev/null; then
+            mv /tmp/keystore.jks android/app/upload-keystore.jks
+            printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "${{ secrets.ANDROID_STORE_PASSWORD }}" \
+              "${{ secrets.ANDROID_KEY_ALIAS }}" \
+              "${{ secrets.ANDROID_KEY_PASSWORD }}" > android/key.properties
             echo "Release keystore restored"
           else
-            echo "No keystore secret; debug signing will be used"
+            echo "No valid keystore secret; debug signing will be used"
           fi
       - working-directory: ${{ env.APP_DIR }}
         run: flutter pub get
