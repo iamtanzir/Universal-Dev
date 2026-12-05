@@ -1,0 +1,157 @@
+# Universal Dev — Universal App Builder Toolchain
+
+> **One codebase → every operating system, as NATIVE installable apps.**
+> **No web apps.** No per-platform rewrite. No paid services. **Toolchain bypass.** Sandboxed.
+
+This document is the canonical description of Universal Dev as a **universal app-builder toolchain**,
+and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Claude, Codex, Cursor…).
+
+---
+
+## 1. The promise (and what's honestly impossible)
+
+| You want… | Universal Dev gives you… | Catch |
+|---|---|---|
+| Build **any** kind of software | Flutter native engine; one `app/lib`; all platforms | Must be expressible in Flutter/your code; no web output |
+| **Not** a web app | native artifacts only; `web` target removed | — |
+| No Apple OS on my machine | Apple targets built in a sandboxed **macOS** runner (free CI) | Apple's `xcodebuild`/`codesign` exist only on macOS *somewhere*; you don't need it *locally* |
+| **Toolchain bypass** | sandbox auto-provisions SDK/NDK/MSVC/GTK/Gradle | first run downloads toolchain inside sandbox |
+| iOS without Apple Developer | **unsigned** `.ipa` produced; signing optional | signed installs still need an Apple cert, not Universal Dev's fault |
+| **100% free** | free toolchains + free CI minutes | cloud runner free tiers are not infinite |
+| **Sandbox** | every build isolated; nothing touches host except `dist/` | — |
+| Teach any AI agent | `skills/universal-dev/SKILL.md` (ECC-style) | — |
+
+**No web apps.** Web/PWA/browser-only output is explicitly out of scope. The user said remember this.
+
+---
+
+## 2. Architecture
+
+```
+                 ┌─────────────────────────────────────────────┐
+   one codebase  │                  app/lib                     │
+   (Flutter)  →  │   screens · widgets · services · models      │
+                 └───────────────┬─────────────────────────────┘
+                                 │  flutter build <target>   (native only)
+        ┌────────────────────────┼────────────────────────────┐
+        ▼                        ▼                            ▼
+ ┌────────────┐          ┌────────────┐              ┌────────────────┐
+ │  SANDBOX   │          │  SANDBOX   │              │     SANDBOX    │
+ │  Linux/Dkr │          │   Windows  │              │     macOS      │  (CI runner)
+ │ →.apk .aab │          │  →.exe     │              │ →.ipa .dmg.app │
+ │ →.tar.gz   │          │            │              │                │
+ └────────────┘          └────────────┘              └────────────────┘
+        │                        │                            │
+        └────────────────────────┴──────────┬─────────────────┘
+                                            ▼  dist/  (native artifacts only)
+```
+
+Engine = **Flutter**. No web target. No Electron-as-product. No per-OS source forks.
+
+---
+
+## 3. Toolchain bypass (don't make users install anything)
+
+Inside the sandbox, Universal Dev provisions what's needed. Never reply "install X first."
+
+| Toolchain | Bypassed by |
+|---|---|
+| Flutter SDK | sandbox image / `flutter-action` |
+| Android SDK + NDK + Gradle | `sdkmanager`, auto license accept, inside sandbox |
+| JDK | Temurin inside sandbox |
+| Xcode + CocoaPods | sandboxed **macOS** runner |
+| Visual Studio MSVC | quiet `vs_BuildTools.exe` inside sandbox |
+| GTK3 + CMake + Ninja + clang | `apt-get` inside sandbox |
+| `pub` packages | `flutter pub get` inside sandbox |
+
+---
+
+## 4. Sandbox
+
+Two interchangeable sandboxes; outputs always land in `dist/`.
+
+### 4.1 Docker sandbox (local, no Apple OS)
+
+```powershell
+docker compose -f sandbox/docker-compose.yml run build-android
+docker compose -f sandbox/docker-compose.yml run build-linux
+docker compose -f sandbox/docker-compose.yml run build-windows
+```
+
+Apple targets cannot run in a Linux container; they run in a **macOS sandbox** (CI runner).
+See `sandbox/README.md`.
+
+### 4.2 CI sandbox (recommended)
+
+`.github/workflows/native.yml` spawns one isolated runner per platform
+(`ubuntu`, `windows`, `macos`). No web job. No extension job. Artifacts bundled from `dist/`.
+
+---
+
+## 5. Native-only build script
+
+```powershell
+# everything native; never a web build
+pwsh -File tool\universal-build.ps1 -Targets all
+pwsh -File tool\universal-build.ps1 -Targets android
+pwsh -File tool\universal-build.ps1 -Targets ios
+pwsh -File tool\universal-build.ps1 -Targets macos
+pwsh -File tool\universal-build.ps1 -Targets windows
+pwsh -File tool\universal-build.ps1 -Targets linux
+```
+
+`universal-build.ps1` **never** invokes `flutter build web`. See `tool/universal-build.ps1`.
+
+---
+
+## 6. ECC integration (use ECC, don't re-implement it)
+
+```powershell
+npx ecc-universal install --target opencode --profile developer
+```
+
+- ECC = agentic engineering toolkit (skills, agents, hooks, Plan Canvas, Unified Memory, AgentShield).
+- Universal Dev = native build engine + sandbox + no-web + toolchain-bypass.
+- Use ECC skills for planning/quality; use Universal Dev for producing native binaries.
+- `delivery-gate`, `verification-loop`, `git-workflow`, `tdd-workflow`, `security`… are ECC's; don't duplicate.
+
+---
+
+## 7. REA / Reverse Engineer Anything
+
+For "clone this app" or "build something like this shipped binary", use the **reverse-engineer-anything**
+skill (REA) to analyze a shipped binary/app/package, extract feature + behavior, then **re-implement
+natively** in `app/lib`. **Re-implementing observed behavior ≠ copying copyrighted code/assets.**
+Credit must stay with original authors; don't extract proprietary assets. REA is skipped for ordinary
+source-repository analysis.
+
+---
+
+## 8. "anything creation" → native
+
+Whatever kind of software (notes, editor, dashboard, tool, game logic, CLI front-end, sensor UI…),
+produce it as **native apps** for all OSes. The product is never "a web app." If a feature needs
+a network service, the service is a backend; the *app* is still native.
+
+---
+
+## 9. Skill for any AI agent
+
+Drop `skills/universal-dev/SKILL.md` into any harness (ECC, OpenCode, Claude, Codex, Cursor).
+It instructs the agent: **build anything, native, all OSes, no web, no Apple-OS-local, sandbox,
+toolchain bypass, 100% free, remember ECC + REA.**
+
+---
+
+## 10. What stays excluded
+
+- ❌ Web apps / PWA-as-product
+- ❌ Browser-extension-only apps
+- ❌ Per-platform separate codebases
+- ❌ Requiring a local Apple Mac for you (a sandboxed macOS *runner* is used instead)
+- ❌ Paid services / license keys
+
+---
+
+Developer credit "**Tanzir Ahmed**" (https://github.com/iamtanzir) is mandatory and non-removable.
+Support: https://www.supportkori.com/tanzirahmed
