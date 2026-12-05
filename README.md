@@ -87,6 +87,23 @@ pwsh -File tool\release.ps1               # সব zip একসাথে → di
 
 `.ipa` আর `.dmg` শুধু macOS-এ তৈরি হয়। বিস্তারিত: **[docs/BUILD.md](docs/BUILD.md)**
 
+### CI (সব প্ল্যাটফর্ম একসাথে)
+
+`main`-এ push করলেই GitHub Actions সাতটা job চালায় (Android · iOS · Windows · macOS · Linux · Web · Extension)
+এবং সব artifact একসাথে bundle করে। Repo থেকে artifact নামানো যাবে।
+
+### Web deploy (ফ্রি)
+
+`vercel.json` প্রস্তুত — `vercel --prod` চালালেই PWA লাইভ হবে। ধাপগুলো: **[docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md)**
+
+---
+
+## AI
+
+Chrome Built-in AI (Gemini Nano) দিয়ে AI Assistant — কোনো API key, কোনো খরচ নেই।
+Extension ও Web build-এ চলে; নেটিভ অ্যাপে graceful fallback।
+বিস্তারিত: **[docs/AI_TOOLCHAIN.md](docs/AI_TOOLCHAIN.md)**
+
 ---
 
 ## ফিচার
@@ -95,6 +112,7 @@ pwsh -File tool\release.ps1               # সব zip একসাথে → di
 - ✅ কোনো লগইন, ট্র্যাকিং, টেলিমেট্রি, বিজ্ঞাপন নেই
 - ✅ ডার্ক / লাইট / সিস্টেম থিম
 - ✅ সার্চ, ট্যাগ, JSON import/export
+- ✅ AI Assistant (Chrome Built-in AI — ফ্রি, ডিভাইসেই)
 - ✅ ৬টা প্ল্যাটফর্ম + ৭টা ব্রাউজার
 - ✅ ৫০০০ নোট পর্যন্ত, কোনো পেইড টিয়ার নেই
 
