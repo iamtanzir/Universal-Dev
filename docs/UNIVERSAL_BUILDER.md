@@ -1,4 +1,8 @@
-# Universal Dev — Universal App Builder Toolchain
+﻿# Universal Dev — Universal App Builder Toolchain
+
+> **Universal Dev is NOT an app and NOT Digital Note.** It is a builder toolchain.
+> The repo's `templates/starter/` is a neutral SAMPLE used only to prove the toolchain.
+> Never ship a notes app (or any specific app) as "Universal Dev".
 
 > **One codebase → every operating system, as NATIVE installable apps.**
 > **No web apps.** No per-platform rewrite. No paid services. **Toolchain bypass.** Sandboxed.
@@ -12,7 +16,7 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
 
 | You want… | Universal Dev gives you… | Catch |
 |---|---|---|
-| Build **any** kind of software | Flutter native engine; one `app/lib`; all platforms | Must be expressible in Flutter/your code; no web output |
+| Build **any** kind of software | Flutter native engine; your project's `lib/`; all platforms | Must be expressible in Flutter/your code; no web output |
 | **Not** a web app | native artifacts only; `web` target removed | — |
 | No Apple OS on my machine | Apple targets built in a sandboxed **macOS** runner (free CI) | Apple's `xcodebuild`/`codesign` exist only on macOS *somewhere*; you don't need it *locally* |
 | **Toolchain bypass** | sandbox auto-provisions SDK/NDK/MSVC/GTK/Gradle | first run downloads toolchain inside sandbox |
@@ -29,7 +33,7 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
 
 ```
                  ┌─────────────────────────────────────────────┐
-   one codebase  │                  app/lib                     │
+   one codebase  │              your project's lib/              │
    (Flutter)  →  │   screens · widgets · services · models      │
                  └───────────────┬─────────────────────────────┘
                                  │  flutter build <target>   (native only)
@@ -46,7 +50,25 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
                                             ▼  dist/  (native artifacts only)
 ```
 
-Engine = **Flutter**. No web target. No Electron-as-product. No per-OS source forks.
+Engine = **Flutter** by default (CLI/core → Rust/Go, see §2.5). No web target. No Electron-as-product. No per-OS source forks.
+
+### 2.5 Choosing the framework (by app kind)
+
+One codebase across OSes needs a cross-platform framework; pick by goal, not habit:
+
+| Goal | Best fit | Why | Limits |
+|---|---|---|---|
+| Mobile + Desktop GUI together | **Flutter** | Android/iOS/Windows/macOS/Linux from one `lib/`; own renderer, consistent UI, good perf | Deep OS APIs may need a small native plugin |
+| C#/.NET shops | .NET MAUI / Uno Platform | One C# project → desktop+mobile (Uno also Linux/Wasm) | Apple builds still need Apple tooling (sandbox runner) |
+| Shared logic, per-OS UI | Kotlin Multiplatform + Compose | Share business logic, native-feel UI | More per-platform UI work |
+| JS/TS mobile-first | React Native / Expo | Big ecosystem, Android/iOS | Equal desktop coverage needs extra bridges |
+| CLI / backend / core engine | **Rust or Go** | Cross-compile one code → Windows/macOS/Linux binaries | GUI needs an extra UI framework |
+| Always-on desktop, web-tech team | Tauri / Electron | Desktop apps fast from web skills | **Out of scope here** — web-frontend based, user rule: no web apps |
+
+Reality check on "100% toolchain bypass": code can be one codebase, but iOS/macOS final
+build + signing/publishing still require Apple's tooling somewhere. Universal Dev bypasses
+the *local* pain via cloud/CI sandboxes (GitHub Actions etc.) — you never install every OS
+SDK on your own PC. This is the honest version of the attached framework comparison.
 
 ---
 
@@ -73,9 +95,8 @@ Two interchangeable sandboxes; outputs always land in `dist/`.
 ### 4.1 Docker sandbox (local, no Apple OS)
 
 ```powershell
-docker compose -f sandbox/docker-compose.yml run build-android
-docker compose -f sandbox/docker-compose.yml run build-linux
-docker compose -f sandbox/docker-compose.yml run build-windows
+$env:PROJECT_DIR = "C:\path\to\your\flutter\project"   # omit -> sample template
+docker compose -f sandbox/docker-compose.yml run --rm native-linux
 ```
 
 Apple targets cannot run in a Linux container; they run in a **macOS sandbox** (CI runner).
@@ -91,13 +112,9 @@ See `sandbox/README.md`.
 ## 5. Native-only build script
 
 ```powershell
-# everything native; never a web build
-pwsh -File tool\universal-build.ps1 -Targets all
-pwsh -File tool\universal-build.ps1 -Targets android
-pwsh -File tool\universal-build.ps1 -Targets ios
-pwsh -File tool\universal-build.ps1 -Targets macos
-pwsh -File tool\universal-build.ps1 -Targets windows
-pwsh -File tool\universal-build.ps1 -Targets linux
+# everything native; never a web build. -AppDir = YOUR project (default: sample template)
+pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your\project -Targets all
+pwsh -File tool\universal-build.ps1 -Targets android        # sample template proof build
 ```
 
 `universal-build.ps1` **never** invokes `flutter build web`. See `tool/universal-build.ps1`.
@@ -121,7 +138,7 @@ npx ecc-universal install --target opencode --profile developer
 
 For "clone this app" or "build something like this shipped binary", use the **reverse-engineer-anything**
 skill (REA) to analyze a shipped binary/app/package, extract feature + behavior, then **re-implement
-natively** in `app/lib`. **Re-implementing observed behavior ≠ copying copyrighted code/assets.**
+natively** in your project's `lib/`. **Re-implementing observed behavior ≠ copying copyrighted code/assets.**
 Credit must stay with original authors; don't extract proprietary assets. REA is skipped for ordinary
 source-repository analysis.
 

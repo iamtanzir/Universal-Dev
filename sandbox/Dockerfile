@@ -37,4 +37,4 @@ RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
 WORKDIR /workspace
 # Native-only. No `flutter build web`. Sandboxed. Output -> /out
 ENTRYPOINT ["/bin/bash","-lc"]
-CMD ["pwsh -File tool/universal-build.ps1 -Targets all -OutDir /out"]
+CMD ["pwsh -File tool/universal-build.ps1 -AppDir /workspace/project -Targets all -OutDir /out"]

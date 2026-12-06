@@ -1,40 +1,39 @@
 name: universal-dev-sandbox
 
-# Sandboxed native builds. NO web app. NO local Apple OS required for macOS/iOS
-# (a sandboxed macOS runner/container is used instead).
+# Sandboxed native builds for ANY Flutter project you point PROJECT_DIR at.
+# NO web app. NO local Apple OS required for macOS/iOS (sandboxed macOS runner).
+#
+# Usage:
+#   $env:PROJECT_DIR = "C:\path\to\your\flutter\project"
+#   docker compose -f sandbox/docker-compose.yml run --rm native-linux
+# Without PROJECT_DIR it builds the sample template in templates/starter.
 
 services:
-  # ---- Linux native: Android (.apk/.aab) + Linux ----
-  build-android:
+  # Android (.apk/.aab) + Linux, in Linux sandbox
+  native-linux:
     build: { context: ., dockerfile: Dockerfile }
     volumes:
-      - ${PWD}/app:/workspace/app
+      - ${PROJECT_DIR:-./templates/starter}:/workspace/project
       - ${PWD}/tool:/workspace/tool
       - ${PWD}/dist:/out
-    command: ["flutter pub get && flutter build apk --release && flutter build appbundle --release && cp app/build/app/outputs/flutter-apk/app-release.apk /out/UniversalDev-android.apk && cp app/build/app/outputs/bundle/release/app-release.aab /out/UniversalDev-android.aab"]
     working_dir: /workspace
+    entrypoint: ["/bin/bash","-lc"]
+    command: ["pwsh -NoProfile -File tool/universal-build.ps1 -AppDir /workspace/project -Targets android,linux -OutDir /out"]
 
-  build-linux:
-    build: { context: ., dockerfile: Dockerfile }
+  # Windows (.exe) — run on a Windows sandbox host
+  native-windows:
+    image: universal-dev-windows
     volumes:
-      - ${PWD}/app:/workspace/app
-      - ${PWD}/tool:/workspace/tool
-      - ${PWD}/dist:/out
-    command: ["flutter pub get && flutter build linux --release && tar -czf /out/UniversalDev-linux-x64.tar.gz -C app/build/linux/x64/release/bundle ."]
-    working_dir: /workspace
-
-  # ---- Windows native (.exe) — run on a Windows sandbox host ----
-  build-windows:
-    image: universal-dev-windows   # build `sandbox/Dockerfile.windows` on a Windows host
-    volumes:
-      - ${PWD}/app:C:/workspace/app
+      - ${PROJECT_DIR:-./templates/starter}:C:/workspace/project
+      - ${PWD}/tool:C:/workspace/tool
       - ${PWD}/dist:C:/out
-    command: ["powershell -File C:/workspace/tool/universal-build.ps1 -Targets windows -OutDir C:/out"]
+    command: ["powershell -NoProfile -File C:/workspace/tool/universal-build.ps1 -AppDir C:/workspace/project -Targets windows -OutDir C:/out"]
 
-  # ---- Apple native (.ipa/.dmg) — sandboxed macOS runner, NOT your machine ----
-  build-apple:
-    image: macos-runner            # remote/sandboxed macOS; you do NOT need Apple OS locally
+  # Apple (.ipa/.dmg) — sandboxed macOS runner, NOT your machine
+  native-apple:
+    image: macos-runner
     volumes:
-      - ${PWD}/app:/workspace/app
+      - ${PROJECT_DIR:-./templates/starter}:/workspace/project
+      - ${PWD}/tool:/workspace/tool
       - ${PWD}/dist:/out
-    command: ["pwsh -File tool/universal-build.ps1 -Targets ios,macos -OutDir /out"]
+    command: ["pwsh -File tool/universal-build.ps1 -AppDir /workspace/project -Targets ios,macos -OutDir /out"]

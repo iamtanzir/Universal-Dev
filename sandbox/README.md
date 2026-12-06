@@ -9,9 +9,9 @@ machine** — Apple targets run in a sandboxed **macOS** runner.
 ### A. Docker (Linux native + Android + Linux apps) — works on any OS
 
 ```powershell
-docker compose -f sandbox/docker-compose.yml build build-android
-docker compose -f sandbox/docker-compose.yml run build-android
-docker compose -f sandbox/docker-compose.yml run build-linux
+$env:PROJECT_DIR = "C:\path\to\your\flutter\project"   # omit -> sample template
+docker compose -f sandbox/docker-compose.yml build native-linux
+docker compose -f sandbox/docker-compose.yml run --rm native-linux
 ```
 
 The `Dockerfile` provisions Flutter + Android SDK/NDK + JDK + GTK automatically (**toolchain bypass**).

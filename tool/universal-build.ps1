@@ -1,107 +1,145 @@
-# Universal Dev — native-only sandboxed build
-# Builds NATIVE apps for every OS. NEVER builds a web app. Toolchain auto-provisioned.
+# Universal Dev — native-only sandboxed app builder.
+#
+# Takes ANY Flutter project (-AppDir), builds NATIVE installable artifacts for
+# every OS into -OutDir. NEVER builds a web app. There is intentionally no
+# 'web' target and this script never calls `flutter build web`.
+#
+# Toolchain is bypassed/provisioned by the sandbox (see sandbox/) or CI.
+# Apple targets (.ipa/.dmg) are built on a sandboxed macOS runner, never
+# requiring Apple OS on your own machine.
+#
+# Usage:
 #   pwsh -File tool\universal-build.ps1 -Targets all
+#   pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your\flutter\project -Targets android,windows
+#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter -Targets all -OutDir dist
+
 param(
+    [string]$AppDir = (Join-Path $PSScriptRoot '..\templates\starter'),
     [ValidateSet('all','android','ios','macos','windows','linux')]
     [string[]]$Targets = @('all'),
-    [string]$AppDir = (Join-Path $PSScriptRoot '..\app'),
     [string]$OutDir = (Join-Path $PSScriptRoot '..\dist')
 )
 $ErrorActionPreference = 'Stop'
 
-function Say($m){ Write-Host "== $m" -ForegroundColor Cyan }
-function Note($m){ Write-Host "   $m" -ForegroundColor DarkGray }
+function Say($m)  { Write-Host "== $m" -ForegroundColor Cyan }
+function Note($m) { Write-Host "   $m" -ForegroundColor DarkGray }
+
+if (-not (Test-Path $AppDir)) { throw "project dir not found: $AppDir" }
+$app = (Resolve-Path $AppDir).Path
+if (-not (Test-Path (Join-Path $app 'pubspec.yaml'))) {
+    throw "no pubspec.yaml in $app - Universal Dev builds Flutter projects. Create/scaffold your app first (ECC plan -> code, or REA re-implementation)."
+}
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$out = (Resolve-Path $OutDir).Path
+
+# Artifact prefix from the project's pubspec name (any project, not just the sample).
+$pubspecName = (Select-String -Path (Join-Path $app 'pubspec.yaml') -Pattern '^name:\s*(.+)$' | Select-Object -First 1).Matches.Groups[1].Value.Trim()
+$prefix = ($pubspecName -replace '[_\s]+','-').ToLower()
+if (-not $prefix) { $prefix = 'app' }
+Say "Project: $pubspecName  ->  artifact prefix '$prefix-*'  (native only, never web)"
 
 $all = @('android','ios','macos','windows','linux')
-$want = if ($Targets -contains 'all') { $all } else { $Targets }
+$want = if (@($Targets) -contains 'all') { $all } else { $Targets }
 
-if (-not (Test-Path $AppDir)) { throw "app dir not found: $AppDir" }
-$app = Resolve-Path $AppDir
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-
-# ---- locate / provision flutter (toolchain bypass) ----
-$flutter = (Get-Command flutter -ErrorAction SilentlyContinue)?.Source
+# ---- locate flutter (sandbox/CI provisions it; never ask user to install) ----
+$flutterCmd = Get-Command flutter -ErrorAction SilentlyContinue
+$flutter = if ($null -ne $flutterCmd) { $flutterCmd.Source } else { $null }
 if (-not $flutter) {
     $candidate = Join-Path $env:USERPROFILE 'flutter\bin\flutter.bat'
     if (Test-Path $candidate) { $flutter = $candidate }
 }
-if (-not $flutter) {
-    Say 'Flutter not found on host — sandbox/CI is expected to provision it.'
-    Say 'NOT building a web app. Native-only.'
-    throw 'flutter executable not available in this sandbox.'
+if (-not $flutter) { throw 'flutter not available in this sandbox. Run inside sandbox/ or CI (see sandbox/README.md).' }
+
+# Toolchain bypass: fill JDK/Android SDK defaults if host forgot them (sandbox provides them).
+# Only accept a JDK dir that actually contains bin\java.exe (ignore damaged installs).
+if (-not $env:JAVA_HOME) {
+    $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium\jdk-*" -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($jdk) { $env:JAVA_HOME = $jdk.FullName; Note "JAVA_HOME <- $($jdk.FullName)" }
+}
+if (-not $env:ANDROID_HOME) {
+    $sdkGuess = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+    if (Test-Path $sdkGuess) { $env:ANDROID_HOME = $sdkGuess; $env:ANDROID_SDK_ROOT = $sdkGuess; Note "ANDROID_HOME <- $sdkGuess" }
 }
 
 Push-Location $app
 try {
-    Say "flutter pub get"
+    Say 'flutter pub get'
     & $flutter pub get | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'pub get failed' }
 
     foreach ($t in $want) {
         switch ($t) {
             'android' {
                 Say 'ANDROID -> .apk + .aab (native)'
                 & $flutter build apk --release
+                if ($LASTEXITCODE -ne 0) { throw 'apk build failed' }
                 & $flutter build appbundle --release
-                Copy-Item build/app/outputs/flutter-apk/app-release.apk "$OutDir/UniversalDev-android.apk" -Force
-                Copy-Item build/app/outputs/bundle/release/app-release.aab "$OutDir/UniversalDev-android.aab" -Force
+                if ($LASTEXITCODE -ne 0) { throw 'aab build failed' }
+                Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' "$out\$prefix-android.apk" -Force
+                Copy-Item 'build/app/outputs/bundle/release/app-release.aab' "$out\$prefix-android.aab" -Force
             }
             'windows' {
-                Say 'WINDOWS -> .exe (native)'
+                Say 'WINDOWS -> .exe zip (native)'
                 & $flutter build windows --release
+                if ($LASTEXITCODE -ne 0) { throw 'windows build failed (MSVC must be provisioned in sandbox)' }
                 $src = 'build/windows/x64/runner/Release'
                 if (-not (Test-Path $src)) { $src = 'build/windows/runner/Release' }
                 if (Test-Path $src) {
-                    Compress-Archive -Path "$src/*" -DestinationPath "$OutDir/UniversalDev-windows-x64.zip" -Force
+                    Compress-Archive -Path "$src\*" -DestinationPath "$out\$prefix-windows-x64.zip" -Force
                 }
             }
             'linux' {
                 Say 'LINUX -> tar.gz (native)'
                 & $flutter build linux --release
+                if ($LASTEXITCODE -ne 0) { throw 'linux build failed (GTK deps must be provisioned in sandbox)' }
                 $src = 'build/linux/x64/release/bundle'
-                if (Test-Path $src) {
-                    & tar -czf "$OutDir/UniversalDev-linux-x64.tar.gz" -C $src .
-                }
+                if (Test-Path $src) { & tar -czf "$out\$prefix-linux-x64.tar.gz" -C $src . }
             }
             'macos' {
-                # Apple toolchain exists only on macOS; sandbox provides a macOS runner.
-                Say 'MACOS -> .dmg (native; requires macOS sandbox runner)'
-                if ($IsWindows -or ($PSVersionTable.Platform -eq 'Win32NT')) {
-                    Note 'Skipping locally on Windows. CI macOS sandbox produces .dmg. NOT a web build.'
+                Say 'MACOS -> .dmg (native; sandboxed macOS runner required)'
+                if ($env:OS -eq 'Windows_NT') {
+                    Note 'Skipped on Windows host - CI/sandbox macOS runner produces the .dmg. NOT a web build.'
                 } else {
                     & $flutter build macos --release
-                    $app = Get-ChildItem build/macos/Build/Products/Release -Filter *.app | Select-Object -First 1
-                    if ($app) {
-                        $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())
+                    $bundled = Get-ChildItem 'build/macos/Build/Products/Release' -Filter *.app | Select-Object -First 1
+                    if ($bundled) {
+                        $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
                         New-Item -ItemType Directory -Force -Path $stage | Out-Null
-                        Copy-Item $app.FullName $stage -Recurse
-                        & hdiutil create -volname 'Universal Dev' -srcfolder $stage -ov -format UDZO "$OutDir/UniversalDev-macos.dmg"
+                        Copy-Item $bundled.FullName $stage -Recurse
+                        & hdiutil create -volname $pubspecName -srcfolder $stage -ov -format UDZO "$out\$prefix-macos.dmg"
+                        Remove-Item $stage -Recurse -Force
                     }
                 }
             }
             'ios' {
-                Say 'iOS -> .ipa (native; requires macOS sandbox runner)'
-                if ($IsWindows -or ($PSVersionTable.Platform -eq 'Win32NT')) {
-                    Note 'Skipping locally on Windows. CI macOS sandbox produces .ipa. NOT a web build.'
+                Say 'iOS -> .ipa (native; sandboxed macOS runner required)'
+                if ($env:OS -eq 'Windows_NT') {
+                    Note 'Skipped on Windows host - CI/sandbox macOS runner produces the .ipa. NOT a web build.'
                 } else {
                     & $flutter build ipa --release 2>$null
-                    if (Test-Path build/ios/ipa) {
-                        Copy-Item build/ios/ipa/*.ipa "$OutDir/UniversalDev-ios.ipa" -Force
+                    if ($LASTEXITCODE -eq 0 -and (Test-Path 'build/ios/ipa')) {
+                        Copy-Item (Get-ChildItem 'build/ios/ipa' -Filter *.ipa | Select-Object -First 1).FullName "$out\$prefix-ios.ipa" -Force
                     } else {
+                        Note 'Signed IPA unavailable; producing unsigned .ipa (sign later with your identity).'
                         & $flutter build ios --release --no-codesign
-                        $a = Get-ChildItem build/ios/iphoneos -Filter *.app -Recurse | Select-Object -First 1
-                        if ($a) {
-                            $payload = Join-Path ([IO.Path]::GetTempPath()) 'Payload'
+                        $bundled = Get-ChildItem 'build/ios/iphoneos' -Filter *.app -Recurse | Select-Object -First 1
+                        if ($bundled) {
+                            $payload = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '\Payload')
                             New-Item -ItemType Directory -Force -Path $payload | Out-Null
-                            Copy-Item $a.FullName $payload -Recurse -Force
-                            & zip -qry "$OutDir/UniversalDev-ios-unsigned.ipa" $payload
+                            Copy-Item $bundled.FullName $payload -Recurse -Force
+                            Push-Location (Split-Path $payload -Parent)
+                            try { & zip -qry "$out\$prefix-ios-unsigned.ipa" Payload } finally { Pop-Location }
                         }
                     }
                 }
             }
         }
     }
-} finally { Pop-Location }
+}
+finally { Pop-Location }
 
-# NOTE: there is intentionally NO 'web' target. Universal Dev never emits a web app.
-Say "Done. Native artifacts in $OutDir"
-Get-ChildItem $OutDir -File | Select-Object Name, Length | Format-Table -AutoSize
+# Intentionally NO web target: Universal Dev never emits a web app.
+Say "Done. Native artifacts in $out"
+Get-ChildItem $out -File | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize

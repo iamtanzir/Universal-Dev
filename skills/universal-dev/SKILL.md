@@ -1,4 +1,4 @@
----
+﻿---
 name: universal-dev
 description: >-
   Build ANY kind of software as NATIVE apps for ALL operating systems from one codebase —
@@ -11,6 +11,10 @@ description: >-
 ---
 
 # Universal Dev — Build Anything, Native, Everywhere, Free
+
+> **Universal Dev is NOT an app and NOT Digital Note.** It is a builder toolchain.
+> The repo's `templates/starter/` is a neutral SAMPLE used only to prove the toolchain.
+> Never ship a notes app (or any specific app) as "Universal Dev".
 
 ## The one rule you must remember
 
@@ -31,7 +35,7 @@ say it's out of scope for Universal Dev and produce native apps instead.
 
 ## Core promises
 
-- **One codebase → all native targets.** Flutter is the engine. One `app/lib` tree.
+- **One codebase → all native targets.** Flutter is the engine; your app lives in your project's `lib/` tree.
 - **No Apple OS on your machine.** You do not need a local Mac. Apple targets are built in
   an isolated **sandbox** (CI `macos` runner / cloud builder), never on your machine.
 - **Toolchain bypass.** Never make the user hand-install Xcode/Android SDK/Visual Studio/
@@ -53,12 +57,31 @@ Actions `macos-latest` runner or a remote builder). It does not mean signing iOS
 without Apple's ecosystem at all; producing an *unsigned* `.ipa` that needs later signing
 is supported. Android, Windows, and Linux targets need no Apple tooling whatsoever.
 
+## Choosing the stack (decide by app kind — from the framework landscape)
+
+One codebase across OSes needs a cross-platform framework. Pick by what you're building:
+
+| Goal | Best fit | Why | Limits |
+|---|---|---|---|
+| **Mobile + Desktop GUI, one code** (default) | **Flutter (Dart)** | Android, iOS, Windows, macOS, Linux from one `lib/`; own renderer → consistent UI + good perf | OS-specific deep APIs may need a small native plugin |
+| Microsoft/C# desktop+mobile | .NET MAUI / Uno Platform (C#) | One project → Windows/macOS/Android/iOS (+ Uno: Linux, Wasm) | macOS/iOS builds still need Apple tooling (sandbox runner covers this) |
+| Shared business logic, native UI per OS | Kotlin Multiplatform + Compose Multiplatform | Share logic; native/desktop UI | More per-platform UI code than Flutter |
+| Mobile-first JS/TS team | React Native / Expo | Huge ecosystem, Android+iOS | Equal coverage on desktop needs extra bridges/config |
+| **CLI tool / backend / core engine** | **Rust or Go** | Cross-compile binaries for Windows/macOS/Linux from one code; tiny/fast | GUI needs a UI framework on top |
+| Lightweight modern desktop, web-tech UI team | Tauri (Rust+WebView) / Electron | Small/fast, web-tech skills | **Rejected by Universal Dev policy** — output is web-frontend based; user rule is *no web apps* |
+
+**Universal Dev default:** Flutter for every GUI app; Rust/Go only when the deliverable is
+a CLI/core binary. Always state the chosen stack and why. Apple builds (iOS/macOS) still need
+Apple tooling *somewhere* — the sandbox macOS runner provides it, so the user never needs a Mac.
+"Toolchain bypass" = cloud/sandbox CI (GitHub Actions etc.), never hand-installing every OS SDK locally.
+
 ## When invoked
 
 1. Confirm what to build. Ask only if genuinely ambiguous. Reaffirm: native, not web.
-2. Scaffold with `tool/universal-build.ps1` or `flutter create` (native-only platforms).
-3. Put shared logic in one `app/lib`. No web platform.
-4. Build inside the sandbox: `pwsh -File tool/universal-build.ps1 -Targets all`.
+2. Choose the stack from the table above (Flutter by default for GUI). Scaffold the user's
+   own project (or copy `templates/starter/` as a starting point and replace `lib/`).
+3. Put shared logic in your project's `lib/`. No web platform.
+4. Build inside the sandbox: `pwsh -File tool/universal-build.ps1 -AppDir <project> -Targets all`.
 5. Emit artifacts into `dist/`. Always report which artifacts were produced and which were skipped.
 6. If REA is requested (clone/reverse-engineer a shipped app), load the
    **reverse-engineer-anything** skill first, extract the feature/behavior, then re-implement

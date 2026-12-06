@@ -1,27 +1,26 @@
-# Build output (dist/ is committed so zips ship in the repo)
+# Build outputs — binaries belong in GitHub Releases, not git
+dist/
 build/
 .dart_tool/
 .packages
 *.iml
 .flutter-plugins
 .flutter-plugins-dependencies
+!templates/starter/.gitignore
 
-# Android
-app/android/.gradle/
-app/android/app/upload-keystore.jks
-app/android/key.properties
-app/android/local.properties
+# Android (any project / sample template)
+**/.gradle/
+**/upload-keystore.jks
+**/key.properties
+**/local.properties
 
 # iOS / macOS
-app/ios/Pods/
-app/ios/.symlinks/
-app/ios/Flutter/ephemeral/
-app/macos/Pods/
-app/macos/Flutter/ephemeral/
+**/Pods/
+**/.symlinks/
+**/Flutter/ephemeral/
 
-# Windows / Linux / Web
-app/windows/flutter/ephemeral/
-app/linux/flutter/ephemeral/
+# Windows / Linux
+**/flutter/ephemeral/
 
 # Signing material — কখনো commit করো না
 *.p12
@@ -39,4 +38,4 @@ Thumbs.db
 # node
 node_modules/
 
-UniversalDev-all-native.zip
+!dist/.gitkeep
