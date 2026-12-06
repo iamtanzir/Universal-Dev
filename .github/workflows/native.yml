@@ -1,4 +1,4 @@
-﻿name: Universal Dev - native only (sample proof, no web apps)
+name: Universal Dev - native only (sample proof, no web apps)
 
 on:
   push:

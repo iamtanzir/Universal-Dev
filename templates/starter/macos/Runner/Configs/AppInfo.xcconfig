@@ -1,4 +1,4 @@
-﻿// Application-level settings for the Runner target.
+// Application-level settings for the Runner target.
 
 // The application's name. By default this is also the title of the Flutter window.
 PRODUCT_NAME = Universal Dev

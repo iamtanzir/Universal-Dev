@@ -1,4 +1,4 @@
-﻿---
+---
 name: universal-dev
 description: >-
   Build ANY kind of software as NATIVE apps for ALL operating systems from one codebase —
