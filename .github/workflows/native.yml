@@ -195,8 +195,16 @@ jobs:
       - name: Run sample
         shell: bash
         run: |
-          EXE=$(find build-cpp -name "app*" -type f -perm -u+x | head -n 1)
+          EXE=$(find build-cpp \( -name "app" -o -name "app.exe" \) -type f | head -n 1)
+          echo "running $EXE"
           "$EXE"
+      - name: Umbrella header chain (clang)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y clang
+          cmake -S . -B build-umbrella -DSPRT_ENABLE_WINDOW=OFF -DSPRT_UMBRELLA_HEADERS=ON \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build-umbrella -j 4
 
   c-cpp-wasm:
     name: C/C++ -> WebAssembly

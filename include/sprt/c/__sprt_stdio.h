@@ -20,7 +20,12 @@ int    sprt_fflush(void *stream);
 }
 #endif
 
-/* Chain to the platform header. Requires -idirafter include_libc. */
+/* Chain to the platform header. Requires -idirafter include_libc.
+   MSVC has no #include_next: it includes the CRT header directly. */
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <stdio.h>
+#else
 #include_next <stdio.h>
+#endif
 
 #endif /* SPRT_STDIO_H */

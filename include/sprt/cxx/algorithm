@@ -1,6 +1,11 @@
 #pragma once
-#if __has_include_next(<algorithm>)
-#include_next <algorithm>
+
+#if defined(__has_include_next)
+#  if __has_include_next(<algorithm>)
+#    include_next <algorithm>
+#  else
+#    error "libc++/libstdc++ <algorithm> not found; provision the C++ standard library in the sandbox."
+#  endif
 #else
-#error "libc++/libstdc++ <algorithm> not found; provision the C++ standard library in the sandbox."
+#  error "This compiler has no #include_next (MSVC). Disable SPRT_UMBRELLA_HEADERS or use clang."
 #endif

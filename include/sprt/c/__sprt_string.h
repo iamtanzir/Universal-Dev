@@ -22,6 +22,10 @@ char   *sprt_strchr(const char *s, int c);
 }
 #endif
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <string.h>
+#else
 #include_next <string.h>
+#endif
 
 #endif /* SPRT_STRING_H */

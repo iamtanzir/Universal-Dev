@@ -5,7 +5,7 @@ project(universal_dev VERSION 2.0.0 LANGUAGES C CXX)
 option(SPRT_USE_MIMALLOC            "Link mimalloc allocator"                    OFF)
 option(SPRT_ENABLE_WASM             "Allow WebAssembly build"                    ON)
 option(SPRT_ENABLE_WINDOW           "Build windowing layer"                      ON)
-option(SPRT_UMBRELLA_HEADERS        "Install sprt umbrella headers before system" ON)
+option(SPRT_UMBRELLA_HEADERS        "Install sprt umbrella headers before system" OFF)
 option(SPRT_ENABLE_OPTIONAL_NUB     "Optional NUB adapter (verify first)"        OFF)
 option(SPRT_ENABLE_OPTIONAL_STACKYARD "Optional Stackyard adapter (verify first)" OFF)
 
@@ -40,6 +40,14 @@ target_include_directories(sprt SYSTEM PUBLIC
 )
 if(NOT MSVC)
   target_compile_options(sprt PUBLIC -idirafter ${CMAKE_CURRENT_SOURCE_DIR}/include_libc)
+endif()
+
+if(SPRT_UMBRELLA_HEADERS)
+  # MSVC has no #include_next, so the umbrella chain cannot work there.
+  if(MSVC AND NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+    message(WARNING "SPRT_UMBRELLA_HEADERS forced OFF: MSVC has no #include_next. Use clang-cl or leave it off.")
+    set(SPRT_UMBRELLA_HEADERS OFF)
+  endif()
 endif()
 
 if(SPRT_UMBRELLA_HEADERS)

@@ -1,6 +1,11 @@
 #pragma once
-#if __has_include_next(<string>)
-#include_next <string>
+
+#if defined(__has_include_next)
+#  if __has_include_next(<string>)
+#    include_next <string>
+#  else
+#    error "libc++/libstdc++ <string> not found; provision the C++ standard library in the sandbox."
+#  endif
 #else
-#error "libc++/libstdc++ <string> not found; provision the C++ standard library in the sandbox."
+#  error "This compiler has no #include_next (MSVC). Disable SPRT_UMBRELLA_HEADERS or use clang."
 #endif

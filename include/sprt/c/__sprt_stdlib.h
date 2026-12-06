@@ -20,6 +20,10 @@ int    sprt_system(const char *cmd);
 }
 #endif
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <stdlib.h>
+#else
 #include_next <stdlib.h>
+#endif
 
 #endif /* SPRT_STDLIB_H */
