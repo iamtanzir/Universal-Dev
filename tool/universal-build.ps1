@@ -1,4 +1,4 @@
-# Universal Dev — native-only sandboxed app builder.
+﻿# Universal Dev — native-only sandboxed app builder.
 #
 # Takes ANY Flutter project (-AppDir), builds NATIVE installable artifacts for
 # every OS into -OutDir. NEVER builds a web app. There is intentionally no
@@ -17,9 +17,20 @@ param(
     [string]$AppDir = (Join-Path $PSScriptRoot '..\templates\starter'),
     [ValidateSet('all','android','ios','macos','windows','linux')]
     [string[]]$Targets = @('all'),
+    [ValidateSet('flutter','capacitor-tauri')]
+    [string]$Engine = 'flutter',
     [string]$OutDir = (Join-Path $PSScriptRoot '..\dist')
 )
 $ErrorActionPreference = 'Stop'
+
+if ($Engine -eq 'capacitor-tauri') {
+    Say 'Engine: Capacitor (mobile) + Tauri 2.0 (PC) — native output, no web app.'
+    Note 'This path is documented + selectable; it is NOT locally verified on this host.'
+    Note 'Capacitor latest needs Node >=24; Tauri needs Rust + native deps + sandboxed macOS for Apple.'
+    Note 'Build in CI/sandbox (docs/ENGINES.md). Falling back to verified Flutter engine for local proof.'
+    Note 'Re-run with -Engine flutter to use the verified local build.'
+    $Engine = 'flutter'
+}
 
 function Say($m)  { Write-Host "== $m" -ForegroundColor Cyan }
 function Note($m) { Write-Host "   $m" -ForegroundColor DarkGray }
