@@ -1,88 +1,110 @@
 ﻿# Universal Dev
 
-**Universal Dev কোনো অ্যাপ না — এটা একটা native app-builder toolchain।**
+**Universal Dev is not an app — it is a native app-builder toolchain.**
 
-একটা codebase (যেকোনো Flutter প্রজেক্ট) থেকে **সব OS-এ native installable** আউটপুট:
+From any single codebase (any Flutter project), produce **native installables for every operating system**:
 
 | Platform | Artifact |
 |---|---|
 | Android | `.apk`, `.aab` |
 | iOS | `.ipa` |
 | macOS | `.dmg` |
-| Windows | `.exe` (zip-এ) |
+| Windows | `.exe` (in a zip) |
 | Linux | `.tar.gz` |
 
 > **Developer:** [Tanzir Ahmed](https://github.com/iamtanzir) ·
 > **Support:** [☕ Support for Buying Coffee](https://www.supportkori.com/tanzirahmed)
-> **License:** GNU GPL v3 (GPL-3.0) — **ক্রেডিট "Tanzir Ahmed" বাধ্যতামূলক, অপরিবর্তনীয়** ([LICENSE](LICENSE), [NOTICE](NOTICE))
+> **License:** GNU General Public License v3 (GPL-3.0) — **credit "Tanzir Ahmed" is mandatory and non-removable** ([LICENSE](LICENSE), [NOTICE](NOTICE))
 
 ---
 
-## ⚠️ আগে পরিষ্কার ধারণা
+## ⚠️ Clear up front
 
-- ❌ **এটা Digital Note না।** Digital Note তার নিজের আলাদা প্রোডাক্ট/repo — এতে এর কোনো কোড নেই।
-- ❌ **এটা কোনো notes অ্যাপ না।** আগের ভুল সংস্করণে একটা নোট অ্যাপকে প্রোডাক্ট বানানো হয়েছিল — সেটা সরিয়ে দেওয়া হয়েছে।
-- ❌ **কোনো Web App না।** Web/PWA/browser-extension আউটপুট নেই, `web` টার্গেট নেই।
-- ✅ **এটা একটা factory/toolchain:** ইনপুট যেকোনো প্রজেক্ট/idea → ECC দিয়ে plan+code → sandbox-এ toolchain bypass করে build → সব OS native artifact।
-- ✅ `templates/starter/`-এর sample শুধু toolchain যাচাইয়ের প্রমাণ — প্রোডাক্ট নয়।
+- ❌ **This is not Digital Note.** Digital Note is a separate product/repo; none of its code is used here.
+- ❌ **This is not a notes app.** A notes app was mistakenly shipped as the product in an earlier version; that has been removed.
+- ❌ **No web apps.** No web/PWA/browser-extension output; no `web` target.
+- ✅ **It is a factory / toolchain:** input any project or idea → plan + implement (e.g. with ECC) → build inside a sandbox with toolchain bypass → native artifacts for every OS.
+- ✅ `templates/starter/` is only a neutral **sample** used to prove the toolchain works — it is not a product.
 
-## কীভাবে কাজ করে
+## How it works
 
 ```
-যেকোনো idea / codebase / REA spec
-        ↓  ECC দিয়ে plan + implementation (AI agent)
-তোমার Flutter প্রজেক্ট (lib/ তে তোমার কোড)
-        ↓  tool/universal-build.ps1 (sandbox-এ)
+any idea / codebase / REA-derived spec
+        ↓   plan + implement (AI agent, e.g. ECC)
+your Flutter project (your code in lib/)
+        ↓   tool/universal-build.ps1  (inside a sandbox)
 Android .apk/.aab · Windows .exe · Linux · iOS .ipa · macOS .dmg
 ```
 
-## দ্রুত শুরু
+## Quick start
 
 ```powershell
-# তোমার নিজের Flutter প্রজেক্ট build করো (native only)
+# Build your own Flutter project, native only
 pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your-flutter-project -Targets all
 
-# অথবা sample template দিয়ে toolchain যাচাই করো
+# Or prove the toolchain with the sample template
 pwsh -File tool\universal-build.ps1 -Targets android
 ```
 
-`-AppDir` না দিলে `templates/starter/` (sample) build হয়। Artifact-এর নাম প্রজেক্টের `pubspec.yaml` name থেকে আসে। সব artifact `dist/`-এ পড়ে।
+If `-AppDir` is omitted, `templates/starter/` (sample) is built. Artifact names come from the project's `pubspec.yaml` `name`. All artifacts land in `dist/`.
 
-## Sandbox (toolchain bypass + Apple ছাড়া)
+## Sandbox (toolchain bypass + no Apple OS required)
 
-- **Docker sandbox:** `sandbox/Dockerfile` Flutter + Android SDK/NDK + JDK + GTK অটো-provision করে। তোমাকে হাতে কিছু install করতে হয় না।
+- **Docker sandbox:** `sandbox/Dockerfile` auto-provisions Flutter + Android SDK/NDK + JDK + GTK. You install nothing by hand.
   ```powershell
   $env:PROJECT_DIR = "C:\path\to\your-flutter-project"
   docker compose -f sandbox/docker-compose.yml run --rm native-linux
   ```
-- **CI sandbox:** `.github/workflows/native.yml` — push করলেই আলাদা isolated runner-এ Android/Windows/Linux/iOS/macOS build হয়। **তোমার নিজের মেশিনে Apple OS/Mac লাগে না** — Apple target sandboxed macOS runner-এ বানানো হয়।
-- বিস্তারিত: [sandbox/README.md](sandbox/README.md)
+- **CI sandbox:** `.github/workflows/native.yml` — on push, each target builds on its own isolated runner (Android / Windows / Linux / iOS / macOS). **You do not need Apple OS or a Mac on your machine** — Apple targets are built on a sandboxed macOS runner.
+- Details: [sandbox/README.md](sandbox/README.md)
 
-## যেকোনো AI agent-কে শেখাও (Skill)
+## Choosing the stack (by app kind)
 
-`skills/universal-dev/SKILL.md` যেকোনো harness-এ (ECC / OpenCode / Claude / Codex / Cursor) ড্রপ করো। এটা agent-কে শেখায়: **যেকোনো software native বানাও, সব OS, no web, toolchain bypass, sandbox, Apple-OS-local ছাড়া, 100% free।**
+One codebase across OSes needs a cross-platform framework; pick by goal, not habit:
 
-ECC-এর সাথে কাজ করে: `npx ecc-universal install --target opencode --profile opencode`। REA (reverse-engineer-anything) দিয়ে shipped app বিশ্লেষণ করে **behavior re-implement** করা যায় — অন্যের copyrighted code/asset কপি করা যাবে না।
+| Goal | Best fit | Why | Limits |
+|---|---|---|---|
+| **Mobile + Desktop GUI, one code** (default) | **Flutter (Dart)** | Android, iOS, Windows, macOS, Linux from one `lib/`; own renderer → consistent UI + good perf | Deep OS-specific APIs may need a small native plugin |
+| Microsoft / C# | .NET MAUI / Uno Platform | One C# project → desktop + mobile (Uno also Linux/Wasm) | Apple builds still need Apple tooling (sandbox runner covers it) |
+| Shared logic, native UI per OS | Kotlin Multiplatform + Compose Multiplatform | Share business logic; native-feel UI | More per-platform UI work |
+| JS/TS mobile-first | React Native / Expo | Large ecosystem, Android + iOS | Equal desktop coverage needs extra bridges |
+| **CLI tool / backend / core engine** | **Rust or Go** | Cross-compile one code → Windows/macOS/Linux binaries; tiny + fast | GUI needs an extra UI framework |
+| Lightweight modern desktop, web-tech team | Tauri / Electron | Fast desktop apps from web skills | **Rejected by policy** — output is web-frontend based; user rule is *no web apps* |
+
+**Default:** Flutter for every GUI app; Rust/Go only when the deliverable is a CLI/core binary.
+
+**Reality on "100% toolchain bypass":** one codebase is possible, but iOS/macOS final build + signing + publishing still require Apple's tooling *somewhere*. Universal Dev bypasses the *local* pain with cloud/CI sandboxes (e.g. GitHub Actions `macos-latest`) — you never install every OS SDK on your own PC. Android, Windows, Linux need no Apple tooling at all.
+
+## Teach any AI agent (Skill)
+
+Drop `skills/universal-dev/SKILL.md` into any harness (ECC / OpenCode / Claude / Codex / Cursor). It teaches the agent: **build anything, native, every OS, no web, toolchain bypass, sandbox, no Apple-OS-on-your-machine, 100% free.**
+
+Works with **ECC**: `npx ecc-universal install --target opencode --profile opencode`. **REA** (`reverse-engineer-anything`) lets you analyze a shipped app and **re-implement its behavior** natively — you may not copy someone else's copyrighted code or assets, and the credit requirement still holds.
 
 ## Repository layout
 
 ```
 Universal-Dev/
-├── skills/universal-dev/SKILL.md   ← AI agent skill (builder-এর নিয়ম)
-├── tool/universal-build.ps1        ← native-only builder (web target নেই)
+├── skills/universal-dev/SKILL.md   ← AI-agent skill (builder rules)
+├── tool/universal-build.ps1        ← native-only builder (no web target)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
-├── templates/starter/              ← neutral SAMPLE template (প্রোডাক্ট না)
-├── docs/UNIVERSAL_BUILDER.md       ← সম্পূর্ণ গাইড
+├── templates/starter/              ← neutral SAMPLE template (not a product)
+├── docs/UNIVERSAL_BUILDER.md       ← full guide
 └── .github/workflows/native.yml    ← native-only CI (sample proof build)
 ```
 
-## সৎ সীমা
+## Honest limits
 
-- Apple `.ipa`/`.dmg` বানাতে macOS *somewhere* লাগে (Apple-এর `xcodebuild`/`codesign` শুধু macOS-এ) — তোমার মেশিনে না, sandboxed macOS runner-এ। Linux থেকে macOS synthesize করা যায় না।
-- **Signed** store install-এর জন্য Apple cert লাগে; unsigned `.ipa` free-তে বানানো যায়।
-- "যেকোনো ধরনের অ্যাপ" মানে যা তোমার Flutter কোডে express করা যায়; OS kernel লেখা হয় না।
-- 100% free = free toolchain + free CI minutes; Apple Developer fee / paid cloud Mac Universal Dev সরাতে পারে না।
+- Building Apple `.ipa` / `.dmg` requires macOS *somewhere* (Apple's `xcodebuild` / `codesign` exist only on macOS) — not on your machine, on a sandboxed macOS runner. You cannot synthesize macOS from a Linux host.
+- **Signed** store installs need an Apple certificate; **unsigned** `.ipa` can be produced for free and signed later.
+- "Any kind of app" means anything your Flutter code can express; it does not mean writing an OS kernel.
+- 100% free = free toolchain + free CI minutes; Apple Developer fees / paid cloud-Mac minutes are not removed by Universal Dev.
 
-## লাইসেন্স
+## License
 
-GPL-3.0 © 2026 [Tanzir Ahmed](https://github.com/iamtanzir) — ক্রেডিট বাধ্যতামূলক। বিস্তারিত: [LICENSE](LICENSE) ও [NOTICE](NOTICE)।
+GNU General Public License v3 (GPL-3.0). © 2026 [Tanzir Ahmed](https://github.com/iamtanzir).
+
+- **Copyleft:** derivatives must remain GPL-3.0; complete corresponding source must be offered.
+- **Credit mandatory & non-removable:** keep `Copyright (C) 2026 Tanzir Ahmed` and **"Developed by Tanzir Ahmed (https://github.com/iamtanzir)"** in all copies, source and binary, and visible in any user-facing About/Credits screen.
+- Full text: [LICENSE](LICENSE). Attribution + support: [NOTICE](NOTICE).
+- **Support for Buying Coffee:** https://www.supportkori.com/tanzirahmed
