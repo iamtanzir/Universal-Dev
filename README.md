@@ -69,9 +69,12 @@ One codebase across OSes needs a cross-platform framework; pick by goal, not hab
 | Shared logic, native UI per OS | Kotlin Multiplatform + Compose Multiplatform | Share business logic; native-feel UI | More per-platform UI work |
 | JS/TS mobile-first | React Native / Expo | Large ecosystem, Android + iOS | Equal desktop coverage needs extra bridges |
 | **CLI tool / backend / core engine** | **Rust or Go** | Cross-compile one code → Windows/macOS/Linux binaries; tiny + fast | GUI needs an extra UI framework |
-| Lightweight modern desktop, web-tech team | Tauri / Electron | Fast desktop apps from web skills | **Rejected by policy** — output is web-frontend based; user rule is *no web apps* |
+| **Mobile (chosen)** | **Capacitor** | Native APK/IPA shell around a web UI | Produces native apps; **not a web-app output**; iOS still needs macOS *somewhere*; latest CLI needs Node 24. See [docs/ENGINES.md](docs/ENGINES.md) |
+| **PC / desktop (chosen)** | **Tauri 2.0** | Fast native desktop (EXE/DMG/Linux) + Rust core, web-tech UI | Produces native apps; **not a web-app output**; needs Rust + native deps + macOS *somewhere* for .dmg. See [docs/ENGINES.md](docs/ENGINES.md) |
 
-**Default:** Flutter for every GUI app; Rust/Go only when the deliverable is a CLI/core binary.
+**Chosen engines:** **Capacitor (mobile)** + **Tauri 2.0 (PC)** are the inbuilt native frameworks for this toolchain; **Flutter** remains a verified fallback. Output is always **native**, never a web app. **Capacitor/Tauri produce native artifacts but wrap a web UI inside** — that is not a web-app output. (My earlier blanket *Tauri rejected* is overridden by your explicit choice; see [docs/ENGINES.md](docs/ENGINES.md).)
+
+Rust/Go additionally for a CLI/core binary.
 
 **Reality on "100% toolchain bypass":** one codebase is possible, but iOS/macOS final build + signing + publishing still require Apple's tooling *somewhere*. Universal Dev bypasses the *local* pain with cloud/CI sandboxes (e.g. GitHub Actions `macos-latest`) — you never install every OS SDK on your own PC. Android, Windows, Linux need no Apple tooling at all.
 
