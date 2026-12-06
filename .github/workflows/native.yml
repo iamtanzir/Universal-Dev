@@ -169,7 +169,7 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
       - run: |
           cd templates/starter/build/web
-          zip -qry ../../../universal-web.zip .
+          zip -qry "$GITHUB_WORKSPACE/universal-web.zip" .
       - uses: actions/upload-artifact@v4
         with:
           name: web
