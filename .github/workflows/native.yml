@@ -1,4 +1,4 @@
-name: Universal Dev - native only (sample proof, no web apps)
+name: Universal Dev - native + web (not web-only)
 
 on:
   push:
@@ -11,7 +11,7 @@ env:
   APP_DIR: templates/starter
 
 jobs:
-  android:
+  flutter-android:
     name: Android (.apk/.aab)
     runs-on: ubuntu-latest
     steps:
@@ -27,9 +27,13 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: ${{ env.APP_DIR }}
-      - run: flutter analyze --no-fatal-infos && flutter test
+      - run: flutter analyze --no-fatal-infos
         working-directory: ${{ env.APP_DIR }}
-      - run: flutter build apk --release && flutter build appbundle --release
+      - run: flutter test
+        working-directory: ${{ env.APP_DIR }}
+      - run: flutter build apk --release
+        working-directory: ${{ env.APP_DIR }}
+      - run: flutter build appbundle --release
         working-directory: ${{ env.APP_DIR }}
       - uses: actions/upload-artifact@v4
         with:
@@ -39,7 +43,7 @@ jobs:
             templates/starter/build/app/outputs/bundle/release/*.aab
           if-no-files-found: error
 
-  windows:
+  flutter-windows:
     name: Windows (.exe)
     runs-on: windows-latest
     steps:
@@ -59,20 +63,19 @@ jobs:
         run: |
           $src = "templates/starter/build/windows/x64/runner/Release"
           if (-not (Test-Path $src)) { $src = "templates/starter/build/windows/runner/Release" }
-          Compress-Archive -Path "$src/*" -DestinationPath "universal-starter-windows-x64.zip" -Force
+          Compress-Archive -Path "$src/*" -DestinationPath "universal-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: universal-starter-windows-x64.zip
+          path: universal-windows-x64.zip
           if-no-files-found: error
 
-  linux:
+  flutter-linux:
     name: Linux
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Linux desktop deps
-        run: |
+      - run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
       - uses: subosito/flutter-action@v2
@@ -86,19 +89,18 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
       - run: flutter build linux --release
         working-directory: ${{ env.APP_DIR }}
-      - name: Package
-        run: |
+      - run: |
           SRC="templates/starter/build/linux/x64/release/bundle"
           [ -d "$SRC" ] || SRC=$(find templates/starter/build/linux -maxdepth 4 -type d -name bundle | head -n 1)
-          tar -czf universal-starter-linux-x64.tar.gz -C "$SRC" .
+          tar -czf universal-linux-x64.tar.gz -C "$SRC" .
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: universal-starter-linux-x64.tar.gz
+          path: universal-linux-x64.tar.gz
           if-no-files-found: error
 
-  ios:
-    name: iOS (.ipa) - sandboxed macOS runner (no local Apple OS)
+  flutter-ios:
+    name: iOS (.ipa) - sandboxed macOS runner
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,28 +111,21 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: ${{ env.APP_DIR }}
-      - name: Build IPA
+      - name: Build unsigned IPA
         working-directory: ${{ env.APP_DIR }}
         run: |
-          set -uo pipefail
-          if flutter build ipa --release; then
-            ls build/ios/ipa/
-          else
-            flutter build ios --release --no-codesign
-            mkdir -p Payload
-            cp -R build/ios/iphoneos/Runner.app Payload/
-            zip -qry universal-starter-ios-unsigned.ipa Payload
-          fi
+          flutter build ios --release --no-codesign
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry universal-ios-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ios
-          path: |
-            templates/starter/build/ios/ipa/*.ipa
-            templates/starter/universal-starter-ios-unsigned.ipa
+          path: templates/starter/universal-ios-unsigned.ipa
           if-no-files-found: warn
 
-  macos:
-    name: macOS (.dmg) - sandboxed macOS runner (no local Apple OS)
+  flutter-macos:
+    name: macOS (.dmg) - sandboxed macOS runner
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -147,34 +142,123 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
       - name: Package DMG
         run: |
-          set -euo pipefail
           APP=$(find templates/starter/build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
           STAGE=$(mktemp -d)
           cp -R "$APP" "$STAGE/"
           ln -s /Applications "$STAGE/Applications"
-          hdiutil create -volname "Universal Dev Sample" -srcfolder "$STAGE" -ov -format UDZO "universal-starter-macos-$(uname -m).dmg"
+          hdiutil create -volname "Universal Dev" -srcfolder "$STAGE" -ov -format UDZO "universal-macos-$(uname -m).dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
           path: "*.dmg"
           if-no-files-found: error
 
+  flutter-web:
+    name: Web (added, not web-only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: ${{ env.APP_DIR }}
+      - run: flutter build web --release
+        working-directory: ${{ env.APP_DIR }}
+      - run: |
+          cd templates/starter/build/web
+          zip -qry ../../../universal-web.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: universal-web.zip
+          if-no-files-found: error
+
+  c-cpp-native:
+    name: C/C++ core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+      - name: Configure
+        run: cmake -S . -B build-cpp -DSPRT_ENABLE_WINDOW=OFF
+      - name: Build
+        run: cmake --build build-cpp --config Release -j 4
+      - name: Run sample
+        shell: bash
+        run: |
+          EXE=$(find build-cpp -name "app*" -type f -perm -u+x | head -n 1)
+          "$EXE"
+
+  c-cpp-wasm:
+    name: C/C++ -> WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build emscripten
+      - run: cmake -S . -B build-wasm -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/emscripten-wasm.cmake -DSPRT_ENABLE_WINDOW=OFF
+      - run: cmake --build build-wasm -j 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: build-wasm/
+          if-no-files-found: warn
+
+  cap-tauri-toolchain:
+    name: Capacitor + Tauri 2.0 toolchain check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Scaffold native shells
+        shell: pwsh
+        run: pwsh -File tool/scaffold-native-cap-tauri.ps1 -AppDir templates/starter-tauri
+      - name: Verify CLIs
+        run: |
+          npx --yes @capacitor/cli --version
+          cargo --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cap-tauri-scaffold
+          path: templates/starter-tauri/
+          if-no-files-found: warn
+
   bundle:
-    name: Bundle all sample native artifacts
-    needs: [android, windows, linux, ios, macos]
+    name: Bundle all artifacts
+    needs:
+      - flutter-android
+      - flutter-windows
+      - flutter-linux
+      - flutter-ios
+      - flutter-macos
+      - flutter-web
+      - c-cpp-native
+      - c-cpp-wasm
+      - cap-tauri-toolchain
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Flatten and zip
-        run: |
+      - run: |
           mkdir -p dist
           find artifacts -type f -exec cp {} dist/ \;
-          cd dist && zip -qry UniversalDev-Sample-all-native.zip . -x UniversalDev-Sample-all-native.zip
+          cd dist
+          zip -qry UniversalDev-all-platforms.zip . -x UniversalDev-all-platforms.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: UniversalDev-Sample-all-native
-          path: dist/UniversalDev-Sample-all-native.zip
+          name: UniversalDev-all-platforms
+          path: dist/UniversalDev-all-platforms.zip
           if-no-files-found: error

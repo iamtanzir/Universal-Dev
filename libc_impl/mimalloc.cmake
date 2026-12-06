@@ -1,0 +1,13 @@
+# Optional mimalloc allocator (SPRT_USE_MIMALLOC=ON)
+find_package(mimalloc QUIET)
+
+if(TARGET mimalloc-static)
+  target_link_libraries(sprt PUBLIC mimalloc-static)
+  target_compile_definitions(sprt PUBLIC SPRT_USE_MIMALLOC)
+elseif(TARGET mimalloc)
+  target_link_libraries(sprt PUBLIC mimalloc)
+  target_compile_definitions(sprt PUBLIC SPRT_USE_MIMALLOC)
+else()
+  message(WARNING "mimalloc not found; falling back to the system allocator")
+  target_compile_definitions(sprt PUBLIC SPRT_FALLBACK_ALLOC)
+endif()

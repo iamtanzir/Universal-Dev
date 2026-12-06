@@ -4,20 +4,28 @@ Universal Dev
 Copyright (C) 2026 Tanzir Ahmed
 
 Licensed under the GNU General Public License, version 3 (GPL-3.0).
-See the LICENSE file for the full license text.
+The canonical, unmodified GPL-3.0 text is in LICENSE.
 
-This product includes software developed by Tanzir Ahmed.
-https://github.com/iamtanzir
+## Mandatory, non-removable credit
 
-CREDIT AND ATTRIBUTION ARE MANDATORY AND NON-REMOVABLE:
-The copyright notice and the credit line
-"Developed by Tanzir Ahmed (https://github.com/iamtanzir)"
-must be retained in all copies, forks, derivatives, and redistributions,
-in both source and binary form, and kept visible in any user-facing
-About/Credits screen. No derivative or rebrand may remove, alter, obscure,
-or replace it.
+    Developed by Tanzir Ahmed (https://github.com/iamtanzir)
 
-Copyleft: any derivative work must also be licensed under GPL-3.0, and
-complete corresponding source must be made available.
+This credit line and the copyright notice above must remain in all copies,
+forks, derivatives and redistributions, in source and binary form, and must
+stay visible in any user-facing About/Credits screen. No derivative, fork,
+rebrand or redistribution may remove, alter, obscure or replace it.
+
+## Copyleft
+
+Derivative works must also be licensed under GPL-3.0, and complete
+corresponding source must be made available (GPL-3.0 §5).
+
+## Third-party components
+
+Bundled or linked third-party components (Flutter, Capacitor, Tauri, musl,
+libc++, mimalloc, Emscripten, Zig, NUB, Stackyard, …) keep their own licenses
+and attributions. Only components whose licenses were verified are enabled.
+
+## Support
 
 Support for Buying Coffee: https://www.supportkori.com/tanzirahmed

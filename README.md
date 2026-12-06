@@ -48,6 +48,29 @@ pwsh -File tool\universal-build.ps1 -Targets android
 
 If `-AppDir` is omitted, `templates/starter/` (sample) is built. Artifact names come from the project's `pubspec.yaml` `name`. All artifacts land in `dist/`.
 
+## C/C++ native core (optional lower layer)
+
+A portable C/C++ runtime (`sprt`) that can sit under any engine: public umbrella
+headers chain to the platform libc with `#include_next`, a `libc_wrapper` dispatcher,
+a WASM allocator, and per-OS `core/` + `window/` backends.
+
+```powershell
+# hosted build (Android NDK, Linux, macOS, Windows, ...)
+cmake -S . -B build -DSPRT_ENABLE_WINDOW=OFF
+cmake --build build -j
+
+# cross-compile every provisioned target + a WASM output (native still produced)
+bash tool/universal-build-cc.sh . dist build
+```
+
+Cross toolchains live in `cmake/toolchains/` (clang per target, Emscripten, and a
+`zig cc` driver). Apple targets still need macOS *somewhere* plus Apple
+credentials for signed installs; the sandboxed `macos` runner provides it.
+
+Verified locally on this machine: Android arm64 cross-compile (core and window
+layer) with the umbrella-header chain resolving to the NDK sysroot headers.
+Other targets are provisioned by the sandbox/CI.
+
 ## Sandbox (toolchain bypass + no Apple OS required)
 
 - **Docker sandbox:** `sandbox/Dockerfile` auto-provisions Flutter + Android SDK/NDK + JDK + GTK. You install nothing by hand.

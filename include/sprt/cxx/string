@@ -1,0 +1,6 @@
+#pragma once
+#if __has_include_next(<string>)
+#include_next <string>
+#else
+#error "libc++/libstdc++ <string> not found; provision the C++ standard library in the sandbox."
+#endif

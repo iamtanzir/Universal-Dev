@@ -39,3 +39,6 @@ Thumbs.db
 node_modules/
 
 !dist/.gitkeep
+
+# local cross-build dirs
+build-*/
