@@ -1,13 +1,23 @@
-# NOTICE
+﻿# NOTICE
 
 Universal Dev
-Copyright (c) 2026 Tanzir Ahmed
+Copyright (C) 2026 Tanzir Ahmed
+
+Licensed under the GNU General Public License, version 3 (GPL-3.0).
+See the LICENSE file for the full license text.
 
 This product includes software developed by Tanzir Ahmed.
 https://github.com/iamtanzir
 
-Credit and attribution to "Tanzir Ahmed" (https://github.com/iamtanzir) MUST be
-retained in all copies, forks, derivatives, and redistributions of this
-software, in both source and binary form. See LICENSE for the full terms.
+CREDIT AND ATTRIBUTION ARE MANDATORY AND NON-REMOVABLE:
+The copyright notice and the credit line
+"Developed by Tanzir Ahmed (https://github.com/iamtanzir)"
+must be retained in all copies, forks, derivatives, and redistributions,
+in both source and binary form, and kept visible in any user-facing
+About/Credits screen. No derivative or rebrand may remove, alter, obscure,
+or replace it.
 
-Support: https://www.supportkori.com/tanzirahmed
+Copyleft: any derivative work must also be licensed under GPL-3.0, and
+complete corresponding source must be made available.
+
+Support for Buying Coffee: https://www.supportkori.com/tanzirahmed

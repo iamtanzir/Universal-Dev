@@ -1,4 +1,4 @@
-# Universal Dev
+﻿# Universal Dev
 
 **Universal Dev কোনো অ্যাপ না — এটা একটা native app-builder toolchain।**
 
@@ -14,7 +14,7 @@
 
 > **Developer:** [Tanzir Ahmed](https://github.com/iamtanzir) ·
 > **Support:** [☕ Support for Buying Coffee](https://www.supportkori.com/tanzirahmed)
-> **License:** MIT — **ক্রেডিট "Tanzir Ahmed" বাধ্যতামূলক, অপরিবর্তনীয়** ([LICENSE](LICENSE), [NOTICE](NOTICE))
+> **License:** GNU GPL v3 (GPL-3.0) — **ক্রেডিট "Tanzir Ahmed" বাধ্যতামূলক, অপরিবর্তনীয়** ([LICENSE](LICENSE), [NOTICE](NOTICE))
 
 ---
 
@@ -85,4 +85,4 @@ Universal-Dev/
 
 ## লাইসেন্স
 
-MIT © 2026 [Tanzir Ahmed](https://github.com/iamtanzir) — ক্রেডিট বাধ্যতামূলক। বিস্তারিত: [LICENSE](LICENSE) ও [NOTICE](NOTICE)।
+GPL-3.0 © 2026 [Tanzir Ahmed](https://github.com/iamtanzir) — ক্রেডিট বাধ্যতামূলক। বিস্তারিত: [LICENSE](LICENSE) ও [NOTICE](NOTICE)।
