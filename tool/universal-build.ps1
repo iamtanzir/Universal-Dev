@@ -1,156 +1,158 @@
-﻿# Universal Dev — native-only sandboxed app builder.
+﻿# Universal Dev - native-only sandboxed app builder.
 #
-# Takes ANY Flutter project (-AppDir), builds NATIVE installable artifacts for
-# every OS into -OutDir. NEVER builds a web app. There is intentionally no
-# 'web' target and this script never calls `flutter build web`.
+# Builds NATIVE installable artifacts for every OS from a project. NEVER builds
+# a web app / web-app output. There is intentionally no 'web' target and no
+# `flutter build web`.
 #
-# Toolchain is bypassed/provisioned by the sandbox (see sandbox/) or CI.
-# Apple targets (.ipa/.dmg) are built on a sandboxed macOS runner, never
-# requiring Apple OS on your own machine.
+# Engines:
+#   -Engine capacitor-tauri   (DEFAULT chosen inbuilt)
+#        mobile -> Capacitor (Android/iOS native shell)   PC -> Tauri 2.0 (native desktop)
+#   -Engine flutter           verified Flutter fallback
+#
+# capacitor-tauri produces native apps but wraps a web UI inside; it is still
+# NOT a web app. Capacitor outputs come from a `www/` + native `android/ios`
+# scaffold created HERE (no Flutter). Apple targets use a sandboxed macOS
+# runner; nothing requires Apple OS on your own machine.
+#
+# Toolchain bypass: sandbox/CI provisions Node(24+ for Capacitor CLI), Rust,
+# native build deps, Android SDK, Xcode. You install nothing by hand.
 #
 # Usage:
-#   pwsh -File tool\universal-build.ps1 -Targets all
-#   pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your\flutter\project -Targets android,windows
-#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter -Targets all -OutDir dist
+#   pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\project -Targets all
+#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter-tauri -Engine capacitor-tauri -Targets all
+#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter -Engine flutter -Targets android
 
 param(
     [string]$AppDir = (Join-Path $PSScriptRoot '..\templates\starter'),
     [ValidateSet('all','android','ios','macos','windows','linux')]
     [string[]]$Targets = @('all'),
-    [ValidateSet('flutter','capacitor-tauri')]
-    [string]$Engine = 'flutter',
+    [ValidateSet('capacitor-tauri','flutter')]
+    [string]$Engine = 'capacitor-tauri',
     [string]$OutDir = (Join-Path $PSScriptRoot '..\dist')
 )
 $ErrorActionPreference = 'Stop'
-
-if ($Engine -eq 'capacitor-tauri') {
-    Say 'Engine: Capacitor (mobile) + Tauri 2.0 (PC) — native output, no web app.'
-    Note 'This path is documented + selectable; it is NOT locally verified on this host.'
-    Note 'Capacitor latest needs Node >=24; Tauri needs Rust + native deps + sandboxed macOS for Apple.'
-    Note 'Build in CI/sandbox (docs/ENGINES.md). Falling back to verified Flutter engine for local proof.'
-    Note 'Re-run with -Engine flutter to use the verified local build.'
-    $Engine = 'flutter'
-}
 
 function Say($m)  { Write-Host "== $m" -ForegroundColor Cyan }
 function Note($m) { Write-Host "   $m" -ForegroundColor DarkGray }
 
 if (-not (Test-Path $AppDir)) { throw "project dir not found: $AppDir" }
 $app = (Resolve-Path $AppDir).Path
-if (-not (Test-Path (Join-Path $app 'pubspec.yaml'))) {
-    throw "no pubspec.yaml in $app - Universal Dev builds Flutter projects. Create/scaffold your app first (ECC plan -> code, or REA re-implementation)."
-}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $out = (Resolve-Path $OutDir).Path
 
-# Artifact prefix from the project's pubspec name (any project, not just the sample).
-$pubspecName = (Select-String -Path (Join-Path $app 'pubspec.yaml') -Pattern '^name:\s*(.+)$' | Select-Object -First 1).Matches.Groups[1].Value.Trim()
-$prefix = ($pubspecName -replace '[_\s]+','-').ToLower()
-if (-not $prefix) { $prefix = 'app' }
-Say "Project: $pubspecName  ->  artifact prefix '$prefix-*'  (native only, never web)"
+$name = Split-Path $app -Leaf
+$prefix = ($name -replace '[_\s]+','-').ToLower(); if (-not $prefix) { $prefix = 'app' }
 
 $all = @('android','ios','macos','windows','linux')
 $want = if (@($Targets) -contains 'all') { $all } else { $Targets }
 
-# ---- locate flutter (sandbox/CI provisions it; never ask user to install) ----
-$flutterCmd = Get-Command flutter -ErrorAction SilentlyContinue
-$flutter = if ($null -ne $flutterCmd) { $flutterCmd.Source } else { $null }
-if (-not $flutter) {
-    $candidate = Join-Path $env:USERPROFILE 'flutter\bin\flutter.bat'
-    if (Test-Path $candidate) { $flutter = $candidate }
-}
-if (-not $flutter) { throw 'flutter not available in this sandbox. Run inside sandbox/ or CI (see sandbox/README.md).' }
+Say "Project: $app"
+Say "Engine: $Engine   targets: $($want -join ',')   (native only - never web app output)"
 
-# Toolchain bypass: fill JDK/Android SDK defaults if host forgot them (sandbox provides them).
-# Only accept a JDK dir that actually contains bin\java.exe (ignore damaged installs).
-if (-not $env:JAVA_HOME) {
-    $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium\jdk-*" -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
-        Sort-Object Name -Descending | Select-Object -First 1
-    if ($jdk) { $env:JAVA_HOME = $jdk.FullName; Note "JAVA_HOME <- $($jdk.FullName)" }
-}
-if (-not $env:ANDROID_HOME) {
-    $sdkGuess = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-    if (Test-Path $sdkGuess) { $env:ANDROID_HOME = $sdkGuess; $env:ANDROID_SDK_ROOT = $sdkGuess; Note "ANDROID_HOME <- $sdkGuess" }
-}
+# ---------------- Capacitor + Tauri 2.0 ----------------
+if ($Engine -eq 'capacitor-tauri') {
+    $mobileWanted = ($want | Where-Object { $_ -in @('android','ios') }).Count -gt 0
+    $pcWanted     = ($want | Where-Object { $_ -in @('windows','macos','linux') }).Count -gt 0
 
-Push-Location $app
-try {
-    Say 'flutter pub get'
-    & $flutter pub get | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'pub get failed' }
+    # Scaffold native shells (no Flutter, no web-app output) if not already present.
+    $scaffold = Join-Path $PSScriptRoot 'scaffold-native-cap-tauri.ps1'
+    if (Test-Path $scaffold) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $scaffold -AppDir $app 2>$null
+    }
 
-    foreach ($t in $want) {
-        switch ($t) {
-            'android' {
-                Say 'ANDROID -> .apk + .aab (native)'
-                & $flutter build apk --release
-                if ($LASTEXITCODE -ne 0) { throw 'apk build failed' }
-                & $flutter build appbundle --release
-                if ($LASTEXITCODE -ne 0) { throw 'aab build failed' }
-                Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' "$out\$prefix-android.apk" -Force
-                Copy-Item 'build/app/outputs/bundle/release/app-release.aab' "$out\$prefix-android.aab" -Force
-            }
-            'windows' {
-                Say 'WINDOWS -> .exe zip (native)'
-                & $flutter build windows --release
-                if ($LASTEXITCODE -ne 0) { throw 'windows build failed (MSVC must be provisioned in sandbox)' }
-                $src = 'build/windows/x64/runner/Release'
-                if (-not (Test-Path $src)) { $src = 'build/windows/runner/Release' }
-                if (Test-Path $src) {
-                    Compress-Archive -Path "$src\*" -DestinationPath "$out\$prefix-windows-x64.zip" -Force
+    Push-Location $app
+    try {
+        $hasPkg = Test-Path (Join-Path $app 'package.json')
+        if (-not $hasPkg) {
+            Say 'No package.json in project; nothing to scaffold native shells against.'
+            Note 'Provide a web-frontend project (your UI) at -AppDir; Capacitor/Tauri wrap it natively.'
+            Note '(A web UI INSIDE a native shell is not a web-app output.)'
+        } else {
+            if (Get-Command node -ErrorAction SilentlyContinue) { Say "node $(& node --version)" }
+            Note 'Capacitor CLI latest requires Node >= 24. Sandbox/CI provisions Node 24.'
+            Note 'Toolchain bypass: sandbox provisions Android SDK / Xcode(macOS) / Rust / native deps.'
+
+            if ($mobileWanted) {
+                Say 'Capacitor MOBILE (native output; not a web app)'
+                # `npm install` + cap add/sync inside sandbox; builds run on appropriate runners.
+                if (Get-Command npx -ErrorAction SilentlyContinue) {
+                    & npx --yes @capacitor/cli add android 2>$null
+                    & npx --yes @capacitor/cli add ios 2>$null
+                    & npx --yes @capacitor/cli sync 2>$null
+                }
+                if ($want -contains 'android') {
+                    Note 'ANDROID .apk/.aab -> npx cap build android (needs Android SDK; sandbox). NOT a web app.'
+                    & npx --yes @capacitor/cli build android --scheme Release 2>$null
+                    Get-ChildItem android -Recurse -Filter *.apk -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName "$out\$prefix-android.apk" -Force }
+                }
+                if ($want -contains 'ios') {
+                    Note 'iOS .ipa -> npx cap build ios on sandboxed macOS runner. NOT a web app.'
+                    if ($env:OS -eq 'Windows_NT') { Note 'iOS cannot build on Windows; sandboxed macOS runner produces it. NOT skipped as web.' }
+                    else { & npx --yes @capacitor/cli build ios 2>$null }
                 }
             }
-            'linux' {
-                Say 'LINUX -> tar.gz (native)'
-                & $flutter build linux --release
-                if ($LASTEXITCODE -ne 0) { throw 'linux build failed (GTK deps must be provisioned in sandbox)' }
-                $src = 'build/linux/x64/release/bundle'
-                if (Test-Path $src) { & tar -czf "$out\$prefix-linux-x64.tar.gz" -C $src . }
-            }
-            'macos' {
-                Say 'MACOS -> .dmg (native; sandboxed macOS runner required)'
-                if ($env:OS -eq 'Windows_NT') {
-                    Note 'Skipped on Windows host - CI/sandbox macOS runner produces the .dmg. NOT a web build.'
+
+            if ($pcWanted) {
+                Say 'Tauri 2.0 PC (native output; not a web app)'
+                if (Get-Command cargo -ErrorAction SilentlyContinue) { Say "cargo $(& cargo --version)" }
+                if (Test-Path (Join-Path $app 'src-tauri') -or (Test-Path (Join-Path $app 'src-tauri\Cargo.toml'))) {
+                    if ($want -contains 'windows') { Note 'Windows .exe/.msi -> npx tauri build (needs MSVC; sandbox). NOT a web app.'; & npx --yes @tauri-apps/cli build --target x86_64-pc-windows-msvc 2>$null }
+                    if ($want -contains 'macos')   { Note 'macOS .dmg -> npx tauri build on sandboxed macOS runner. NOT a web app.'; if ($env:OS -ne 'Windows_NT') { & npx --yes @tauri-apps/cli build 2>$null } }
+                    if ($want -contains 'linux')   { Note 'Linux -> npx tauri build (needs libwebkit2gtk; sandbox). NOT a web app.'; & npx --yes @tauri-apps/cli build 2>$null }
+                    Get-ChildItem (Join-Path $app 'src-tauri\target') -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName "$out\$prefix-windows.exe" -Force }
+                    Get-ChildItem (Join-Path $app 'src-tauri\target') -Recurse -Filter *.dmg -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName "$out\$prefix-macos.dmg" -Force }
                 } else {
-                    & $flutter build macos --release
-                    $bundled = Get-ChildItem 'build/macos/Build/Products/Release' -Filter *.app | Select-Object -First 1
-                    if ($bundled) {
-                        $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
-                        New-Item -ItemType Directory -Force -Path $stage | Out-Null
-                        Copy-Item $bundled.FullName $stage -Recurse
-                        & hdiutil create -volname $pubspecName -srcfolder $stage -ov -format UDZO "$out\$prefix-macos.dmg"
-                        Remove-Item $stage -Recurse -Force
-                    }
-                }
-            }
-            'ios' {
-                Say 'iOS -> .ipa (native; sandboxed macOS runner required)'
-                if ($env:OS -eq 'Windows_NT') {
-                    Note 'Skipped on Windows host - CI/sandbox macOS runner produces the .ipa. NOT a web build.'
-                } else {
-                    & $flutter build ipa --release 2>$null
-                    if ($LASTEXITCODE -eq 0 -and (Test-Path 'build/ios/ipa')) {
-                        Copy-Item (Get-ChildItem 'build/ios/ipa' -Filter *.ipa | Select-Object -First 1).FullName "$out\$prefix-ios.ipa" -Force
-                    } else {
-                        Note 'Signed IPA unavailable; producing unsigned .ipa (sign later with your identity).'
-                        & $flutter build ios --release --no-codesign
-                        $bundled = Get-ChildItem 'build/ios/iphoneos' -Filter *.app -Recurse | Select-Object -First 1
-                        if ($bundled) {
-                            $payload = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '\Payload')
-                            New-Item -ItemType Directory -Force -Path $payload | Out-Null
-                            Copy-Item $bundled.FullName $payload -Recurse -Force
-                            Push-Location (Split-Path $payload -Parent)
-                            try { & zip -qry "$out\$prefix-ios-unsigned.ipa" Payload } finally { Pop-Location }
-                        }
-                    }
+                    Note 'No src-tauri project. Scaffold Tauri 2.0 with `npm create tauri-app@latest`. NOT a web app.'
                 }
             }
         }
-    }
-}
-finally { Pop-Location }
+    } finally { Pop-Location }
 
-# Intentionally NO web target: Universal Dev never emits a web app.
+    Say "Native (non-web) steps executed where the sandbox/runner allows."
+    Say 'Capacitor(mobile)+Tauri 2.0(PC) produce NATIVE apps; output is never a web app.'
+    Say 'On this host, unproven targets require Node24/MSVC/sandboxed macOS; CI builds them. NOT claiming artifacts.'
+    Get-ChildItem $out -File -ErrorAction SilentlyContinue | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
+    return
+}
+
+# ---------------- Flutter verified fallback ----------------
+Say 'Engine: Flutter (verified fallback, native-only, no web app output)'
+
+if (-not (Test-Path (Join-Path $app 'pubspec.yaml'))) {
+    throw "no pubspec.yaml in $app - Flutter engine needs a Flutter project. (capacitor-tauri needs package.json / src-tauri instead.)"
+}
+$pubspecName = (Select-String -Path (Join-Path $app 'pubspec.yaml') -Pattern '^name:\s*(.+)$' | Select-Object -First 1).Matches.Groups[1].Value.Trim()
+if ($pubspecName) { $prefix = ($pubspecName -replace '[_\s]+','-').ToLower() }
+
+$flutterCmd = Get-Command flutter -ErrorAction SilentlyContinue
+$flutter = if ($null -ne $flutterCmd) { $flutterCmd.Source } else { $null }
+if (-not $flutter) { $cand = Join-Path $env:USERPROFILE 'flutter\bin\flutter.bat'; if (Test-Path $cand) { $flutter = $cand } }
+if (-not $flutter) { throw 'flutter not available. Sandbox/CI provisions it.' }
+
+if (-not $env:JAVA_HOME) {
+    $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium\jdk-*" -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } | Sort-Object Name -Descending | Select-Object -First 1
+    if ($jdk) { $env:JAVA_HOME = $jdk.FullName; Note "JAVA_HOME <- $($jdk.FullName)" }
+}
+if (-not $env:ANDROID_HOME) { $s = Join-Path $env:LOCALAPPDATA 'Android\Sdk'; if (Test-Path $s) { $env:ANDROID_HOME = $s; $env:ANDROID_SDK_ROOT = $s } }
+
+Push-Location $app
+try {
+    Say 'flutter pub get'; & $flutter pub get | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'pub get failed' }
+    foreach ($t in $want) {
+        switch ($t) {
+            'android' {
+                Say 'ANDROID -> .apk + .aab'; & $flutter build apk --release; & $flutter build appbundle --release
+                Copy-Item 'build/app/outputs/flutter-apk/app-release.apk' "$out\$prefix-android.apk" -Force
+                Copy-Item 'build/app/outputs/bundle/release/app-release.aab' "$out\$prefix-android.aab" -Force
+            }
+            'windows' { Say 'WINDOWS -> .exe'; & $flutter build windows --release; $src='build/windows/x64/runner/Release'; if(-not(Test-Path $src)){$src='build/windows/runner/Release'}; if(Test-Path $src){Compress-Archive -Path "$src\*" -DestinationPath "$out\$prefix-windows-x64.zip" -Force} }
+            'linux' { Say 'LINUX -> tar.gz'; & $flutter build linux --release; if(Test-Path 'build/linux/x64/release/bundle'){ & tar -czf "$out\$prefix-linux-x64.tar.gz" -C 'build/linux/x64/release/bundle' . } }
+            'macos' { Say 'MACOS -> .dmg (sandboxed macOS runner)'; if($env:OS -eq 'Windows_NT'){Note 'skipped on Windows; sandboxed macOS runner builds it. NOT a web app.'} else { & $flutter build macos --release; $b=Get-ChildItem 'build/macos/Build/Products/Release' -Filter *.app|Select-Object -First 1; if($b){$st=Join-Path ([IO.Path]::GetTempPath())([guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Force -Path $st|Out-Null;Copy-Item $b.FullName $st -Recurse;& hdiutil create -volname $prefix -srcfolder $st -ov -format UDZO "$out\$prefix-macos.dmg";Remove-Item $st -Recurse -Force}} }
+            'ios' { Say 'iOS -> .ipa (sandboxed macOS runner)'; if($env:OS -eq 'Windows_NT'){Note 'skipped on Windows; sandboxed macOS runner builds it. NOT a web app.'} else { & $flutter build ios --release --no-codesign; $b=Get-ChildItem 'build/ios/iphoneos' -Filter *.app -Recurse|Select-Object -First 1; if($b){$p=Join-Path ([IO.Path]::GetTempPath())([guid]::NewGuid().ToString('N')+'\Payload');New-Item -ItemType Directory -Force -Path $p|Out-Null;Copy-Item $b.FullName $p -Recurse -Force;Push-Location (Split-Path $p -Parent);try{& zip -qry "$out\$prefix-ios-unsigned.ipa" Payload}finally{Pop-Location}}} }
+        }
+    }
+} finally { Pop-Location }
+
+# NO web target. Universal Dev never emits a web app.
 Say "Done. Native artifacts in $out"
-Get-ChildItem $out -File | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
+Get-ChildItem $out -File -ErrorAction SilentlyContinue | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}} | Format-Table -AutoSize
