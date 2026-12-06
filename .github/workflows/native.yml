@@ -1,4 +1,4 @@
-﻿name: Universal Dev — native only (no web apps)
+﻿name: Universal Dev - native only (sample proof, no web apps)
 
 on:
   push:
@@ -17,9 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
+        with:
+          distribution: temurin
+          java-version: "17"
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: ${{ env.FLUTTER_VERSION }}, channel: stable, cache: true }
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - run: flutter pub get
         working-directory: ${{ env.APP_DIR }}
       - run: flutter analyze --no-fatal-infos && flutter test
@@ -32,6 +37,7 @@ jobs:
           path: |
             templates/starter/build/app/outputs/flutter-apk/*.apk
             templates/starter/build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
   windows:
     name: Windows (.exe)
@@ -39,7 +45,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: ${{ env.FLUTTER_VERSION }}, channel: stable, cache: true }
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - run: flutter config --enable-windows-desktop
         working-directory: ${{ env.APP_DIR }}
       - run: flutter pub get
@@ -52,7 +61,10 @@ jobs:
           if (-not (Test-Path $src)) { $src = "templates/starter/build/windows/runner/Release" }
           Compress-Archive -Path "$src/*" -DestinationPath "universal-starter-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: universal-starter-windows-x64.zip }
+        with:
+          name: windows
+          path: universal-starter-windows-x64.zip
+          if-no-files-found: error
 
   linux:
     name: Linux
@@ -60,36 +72,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Linux desktop deps
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: ${{ env.FLUTTER_VERSION }}, channel: stable, cache: true }
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - run: flutter config --enable-linux-desktop
         working-directory: ${{ env.APP_DIR }}
       - run: flutter pub get
         working-directory: ${{ env.APP_DIR }}
       - run: flutter build linux --release
         working-directory: ${{ env.APP_DIR }}
-      - run: |
+      - name: Package
+        run: |
           SRC="templates/starter/build/linux/x64/release/bundle"
           [ -d "$SRC" ] || SRC=$(find templates/starter/build/linux -maxdepth 4 -type d -name bundle | head -n 1)
           tar -czf universal-starter-linux-x64.tar.gz -C "$SRC" .
       - uses: actions/upload-artifact@v4
-        with: { name: linux, path: universal-starter-linux-x64.tar.gz }
+        with:
+          name: linux
+          path: universal-starter-linux-x64.tar.gz
+          if-no-files-found: error
 
   ios:
-    name: iOS (.ipa) — sandboxed macOS runner (no local Apple OS)
+    name: iOS (.ipa) - sandboxed macOS runner (no local Apple OS)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: ${{ env.FLUTTER_VERSION }}, channel: stable, cache: true }
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - run: flutter pub get
         working-directory: ${{ env.APP_DIR }}
       - name: Build IPA
         working-directory: ${{ env.APP_DIR }}
         run: |
-          set -euo pipefail
-          if flutter build ipa --release 2>/dev/null; then
+          set -uo pipefail
+          if flutter build ipa --release; then
             ls build/ios/ipa/
           else
             flutter build ios --release --no-codesign
@@ -106,12 +130,15 @@ jobs:
           if-no-files-found: warn
 
   macos:
-    name: macOS (.dmg) — sandboxed macOS runner (no local Apple OS)
+    name: macOS (.dmg) - sandboxed macOS runner (no local Apple OS)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { flutter-version: ${{ env.FLUTTER_VERSION }}, channel: stable, cache: true }
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
       - run: flutter config --enable-macos-desktop
         working-directory: ${{ env.APP_DIR }}
       - run: flutter pub get
@@ -122,22 +149,32 @@ jobs:
         run: |
           set -euo pipefail
           APP=$(find templates/starter/build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
-          STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
-          hdiutil create -volname "Universal Dev" -srcfolder "$STAGE" -ov -format UDZO "universal-starter-macos-$(uname -m).dmg"
+          STAGE=$(mktemp -d)
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "Universal Dev Sample" -srcfolder "$STAGE" -ov -format UDZO "universal-starter-macos-$(uname -m).dmg"
       - uses: actions/upload-artifact@v4
-        with: { name: macos, path: "*.dmg" }
+        with:
+          name: macos
+          path: "*.dmg"
+          if-no-files-found: error
 
   bundle:
-    name: Bundle all native artifacts
+    name: Bundle all sample native artifacts
     needs: [android, windows, linux, ios, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: artifacts }
-      - run: |
+        with:
+          path: artifacts
+      - name: Flatten and zip
+        run: |
           mkdir -p dist
           find artifacts -type f -exec cp {} dist/ \;
           cd dist && zip -qry UniversalDev-Sample-all-native.zip . -x UniversalDev-Sample-all-native.zip
       - uses: actions/upload-artifact@v4
-        with: { name: UniversalDev-Sample-all-native, path: dist/UniversalDev-Sample-all-native.zip }
+        with:
+          name: UniversalDev-Sample-all-native
+          path: dist/UniversalDev-Sample-all-native.zip
+          if-no-files-found: error
