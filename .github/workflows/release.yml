@@ -51,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: extension-uploads
-          path: dist/extension/*
+          path: dist/extension/*.zip
           if-no-files-found: error
       - name: Check for UTF-8 BOM
         run: |
@@ -333,8 +333,13 @@ jobs:
       - name: Verify and assemble packages
         run: |
           set -euo pipefail
+          # Extension unpacked folders duplicate ud-*.zip; keep Safari source as a zip.
+          if [ -d uploads/safari ]; then
+            ( cd uploads/safari && zip -qry "$GITHUB_WORKSPACE/uploads/UniversalDev-Extension-safari-source.zip" . )
+          fi
+          rm -rf uploads/chromium uploads/firefox uploads/safari
           # Artifacts with several paths keep subfolders; release assets must be flat.
-          find uploads -mindepth 2 -type f -exec mv -t uploads {} +
+          find uploads -mindepth 2 -type f -exec mv -n -t uploads {} + || true
           find uploads -mindepth 1 -type d -empty -delete
           ls -la uploads
 
