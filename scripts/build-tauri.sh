@@ -27,7 +27,7 @@ npm install --no-audit --no-fund
 
 case "$TARGET" in
   *windows*)          BUNDLES=(--bundles nsis) ;;
-  *apple-darwin*)     BUNDLES=(--bundles dmg) ;;
+  *apple-darwin*)     BUNDLES=(--bundles app,dmg) ;;
   *linux*)            BUNDLES=(--bundles appimage,deb) ;;
   *)                  BUNDLES=() ;;
 esac
