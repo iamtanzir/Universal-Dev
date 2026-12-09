@@ -141,58 +141,104 @@ function wrap(text, fontSize, maxWidth) {
   return lines;
 }
 
-function textBlock(lines, cx, top, fontSize, color = '#FFFFFF') {
-  return lines
-    .map((line, i) => `<text x="${cx}" y="${top + i * fontSize * 1.22}" text-anchor="middle"
-        font-family="${FONT}" font-size="${fontSize}" font-weight="700"
-        letter-spacing="-0.5" fill="${color}">${escapeXml(line)}</text>`)
-    .join('\n');
+/** Shrink font until the wrapped text fits the available width and line budget. */
+function fitText(text, avail, maxSize, maxLines) {
+  let size = Math.max(9, Math.round(maxSize));
+  let lines = wrap(text, size, avail);
+  while (size > 9) {
+    const longest = lines.reduce((m, l) => Math.max(m, l.length), 0);
+    if (lines.length <= maxLines && longest * size * 0.62 <= avail) break;
+    size = Math.max(9, Math.floor(size * 0.88));
+    lines = wrap(text, size, avail);
+  }
+  return { size, lines };
 }
 
-/** Banner: gradient, mark, wrapped title, optional tagline. */
-function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free · Every platform', withText = true } = {}) {
-  const wide = w / h >= 2.0;
-  const pad = Math.round(Math.min(w, h) * 0.12);
-  const parts = [background(w, h, Math.min(w, h) * 0.06)];
+/** Banner: full-bleed gradient, mark, wrapped title, optional tagline. */
+function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every platform', withText = true } = {}) {
+  const parts = [background(w, h, 0)];
+  const pad = Math.max(8, Math.round(Math.min(w, h) * 0.10));
+  const wide = w >= h * 1.6;
 
   if (wide) {
-    const markH = Math.round(h * 0.56);
-    const markCx = pad + Math.round((markH / MARK_BOX.h) * MARK_BOX.w / 2);
+    const markAspect = MARK_BOX.w / MARK_BOX.h;
+    const markH = Math.max(16, Math.min(Math.round(h * 0.64), Math.floor((w * 0.38) / markAspect)));
+    const markW = Math.round((markH * MARK_BOX.w) / MARK_BOX.h);
+    const markCx = pad + Math.round(markW / 2);
     parts.push(markGroup(markCx, h / 2, markH));
 
     if (withText) {
-      const textLeft = markCx + Math.round((markH / MARK_BOX.h) * MARK_BOX.w / 2) + Math.round(h * 0.12);
-      const avail = w - textLeft - pad;
-      const size = Math.max(10, Math.min(Math.round(h * 0.30), Math.round(avail / 6.2)));
-      const lines = wrap(title, size, avail);
-      const tag = tagline && h >= 90 ? wrap(tagline, Math.round(size * 0.55), avail) : [];
-      const totalH = lines.length * size * 1.22 + tag.length * size * 0.62 * 1.3;
-      let y = h / 2 - totalH / 2 + size;
-      parts.push(`<g text-anchor="start">`);
+      const textLeft = markCx + Math.round(markW / 2) + Math.round(h * 0.10);
+      const avail = Math.max(40, w - textLeft - pad);
+
+      const fit = fitText(title, avail, Math.round(h * 0.27), 2);
+      const size = fit.size;
+      const lines = fit.lines;
+
+      let tagSize = Math.max(8, Math.round(size * 0.52));
+      let tagLines = tagline && h >= 80 ? wrap(tagline, tagSize, avail) : [];
+      while (tagLines.length && tagSize > 8) {
+        const longest = tagLines.reduce((m, l) => Math.max(m, l.length), 0);
+        if (longest * tagSize * 0.58 <= avail) break;
+        tagSize = Math.max(8, Math.floor(tagSize * 0.88));
+        tagLines = wrap(tagline, tagSize, avail);
+      }
+      const lineH = size * 1.18;
+      const tagLineH = tagSize * 1.35;
+      const blockH = lines.length * lineH + (tagLines.length ? size * 0.45 + tagLines.length * tagLineH : 0);
+
+      let y = h / 2 - blockH / 2 + size * 0.85;
+      parts.push('<g text-anchor="start">');
       lines.forEach((line, i) => {
-        parts.push(`<text x="${textLeft}" y="${y + i * size * 1.22}" font-family="${FONT}"
-          font-size="${size}" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">${escapeXml(line)}</text>`);
+        parts.push(`<text x="${textLeft}" y="${Math.round(y + i * lineH)}" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
       });
-      y += lines.length * size * 1.22;
-      tag.forEach((line, i) => {
-        parts.push(`<text x="${textLeft}" y="${y + i * size * 0.62 * 1.3}" font-family="${FONT}"
-          font-size="${Math.round(size * 0.55)}" font-weight="500" fill="#E9E6FF">${escapeXml(line)}</text>`);
+      let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.6 + tagSize;
+      tagLines.forEach((line, i) => {
+        parts.push(`<text x="${textLeft}" y="${Math.round(ty + i * tagLineH)}" font-family="${FONT}" font-size="${tagSize}" font-weight="500" fill="#E9E6FF">${escapeXml(line)}</text>`);
       });
-      parts.push(`</g>`);
+      parts.push('</g>');
     }
   } else {
-    const markH = Math.round(h * 0.26);
-    parts.push(markGroup(w / 2, h * 0.32, markH));
+    const availW = Math.max(24, w - pad * 2);
+    const markAspect = MARK_BOX.w / MARK_BOX.h;
+
+    let markH = Math.round(h * 0.28);
+    markH = Math.min(markH, Math.floor(availW / markAspect));
+    markH = Math.max(markH, 20);
+
+    const fit = fitText(title, availW, Math.round(Math.min(h * 0.055, w * 0.13)), 3);
+    const size = fit.size;
+    const lines = withText ? fit.lines : [];
+
+    let tagSize = Math.max(8, Math.round(size * 0.6));
+    let tagLines = withText && tagline && h >= 380 ? wrap(tagline, tagSize, availW) : [];
+    while (tagLines.length && tagSize > 8) {
+      const longest = tagLines.reduce((m, l) => Math.max(m, l.length), 0);
+      if (longest * tagSize * 0.58 <= availW) break;
+      tagSize = Math.max(8, Math.floor(tagSize * 0.88));
+      tagLines = wrap(tagline, tagSize, availW);
+    }
+    const lineH = size * 1.22;
+    const tagLineH = tagSize * 1.3;
+    const textGap = Math.round(size * 0.9);
+
+    const blockH =
+      markH +
+      (withText ? textGap + lines.length * lineH + (tagLines.length ? size * 0.6 + tagLines.length * tagLineH : 0) : 0);
+    const startY = Math.round((h - blockH) / 2);
+    const markCy = startY + markH / 2;
+
+    parts.push(markGroup(w / 2, markCy, markH));
+
     if (withText) {
-      const avail = w - pad * 2;
-      const size = Math.max(10, Math.min(Math.round(h * 0.06), Math.round(w * 0.14)));
-      const lines = wrap(title, size, avail);
-      const top = Math.round(h * 0.32 + markH * 0.62);
-      parts.push(textBlock(lines, w / 2, top, size));
-      if (tagline && h >= 400) {
-        const tag = wrap(tagline, Math.round(size * 0.6), avail);
-        parts.push(textBlock(tag, w / 2, top + lines.length * size * 1.22 + size * 0.7, Math.round(size * 0.6), '#E9E6FF'));
-      }
+      let y = startY + markH + textGap + size * 0.85;
+      lines.forEach((line, i) => {
+        parts.push(`<text x="${w / 2}" y="${Math.round(y + i * lineH)}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
+      });
+      let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.7 + tagSize;
+      tagLines.forEach((line, i) => {
+        parts.push(`<text x="${w / 2}" y="${Math.round(ty + i * tagLineH)}" text-anchor="middle" font-family="${FONT}" font-size="${tagSize}" font-weight="500" fill="#E9E6FF">${escapeXml(line)}</text>`);
+      });
     }
   }
 
