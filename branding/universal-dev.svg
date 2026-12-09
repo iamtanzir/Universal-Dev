@@ -14,6 +14,7 @@
   <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#ud-bg)"/>
   <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#ud-shine)"/>
 
+  <!-- mark:start -->
   <!-- code mark: < U > -->
   <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
     <path d="M300 392 L224 512 L300 632" stroke-width="64"/>
@@ -23,4 +24,5 @@
 
   <!-- accent: build succeeded -->
   <circle cx="700" cy="320" r="30" fill="#34D399"/>
+  <!-- mark:end -->
 </svg>

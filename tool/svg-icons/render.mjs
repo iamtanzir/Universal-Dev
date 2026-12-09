@@ -1,10 +1,13 @@
-// Render branding/universal-dev.svg into every platform icon.
+// Render branding/universal-dev.svg into every platform icon, adaptive icon,
+// ad-banner size and store/social banner.
 //
 //   cd tool/svg-icons && npm install && node render.mjs
 //
-// SVG-first (learned from SVG-anything generation): one structured, editable
-// vector is the master; every raster is derived from it at the exact target
-// size, so there is no upscaling blur and no per-platform redraw.
+// SVG-first: one structured, editable vector is the master; every raster is
+// rendered from it at the exact target size (no upscaling).
+//
+// The mark used inside banners is extracted from the master between
+// <!-- mark:start --> and <!-- mark:end -->, so there is a single source.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,29 +17,48 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const SVG_PATH = path.join(ROOT, 'branding/universal-dev.svg');
 const svgSource = fs.readFileSync(SVG_PATH, 'utf8');
 
-/** Render the master SVG at an exact pixel size (viewBox keeps it crisp). */
+const MARK = (svgSource.match(/<!-- mark:start -->([\s\S]*?)<!-- mark:end -->/) || [])[1];
+if (!MARK) throw new Error('mark not found in branding/universal-dev.svg');
+
+// Visual bounding box of the mark inside the 1024 viewBox (from the paths).
+const MARK_BOX = { x: 192, y: 296, w: 640, h: 392 };
+
+const BRAND = {
+  from: '#4F46E5',
+  to: '#7C3AED',
+  accent: '#34D399',
+};
+
+const FONT = "Segoe UI, SF Pro Display, Roboto, Helvetica, Arial, sans-serif";
+
+const written = [];
+const track = (p) => written.push(path.relative(ROOT, p));
+
 function svgAt(size) {
   return svgSource
     .replace(/width="\d+"/, `width="${size}"`)
     .replace(/height="\d+"/, `height="${size}"`);
 }
 
-async function png(size, outPath) {
+async function render(svg, w, h, outPath) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  await sharp(Buffer.from(svgAt(size)), { density: 72 })
-    .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  await sharp(Buffer.from(svg))
+    .resize(w, h, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png({ compressionLevel: 9 })
     .toFile(outPath);
+  track(outPath);
 }
 
-async function pngBuffer(size) {
-  return sharp(Buffer.from(svgAt(size)))
-    .resize(size, size, { fit: 'contain' })
+async function buf(svg, w, h) {
+  return sharp(Buffer.from(svg))
+    .resize(w, h, { fit: 'contain' })
     .png({ compressionLevel: 9 })
     .toBuffer();
 }
 
-/** ICO container with PNG-compressed entries (Windows Vista+). */
+const png = (size, out) => render(svgAt(size), size, size, out);
+
+// ── containers ───────────────────────────────────────────────────────────────
 function ico(entries) {
   const header = Buffer.alloc(6);
   header.writeUInt16LE(0, 0);
@@ -62,7 +84,6 @@ function ico(entries) {
   return Buffer.concat([header, dir, ...entries.map((e) => e.png)]);
 }
 
-/** ICNS container with PNG entries (macOS 10.7+). */
 function icns(entries) {
   const chunks = entries.map((e) => {
     const head = Buffer.alloc(8);
@@ -77,27 +98,146 @@ function icns(entries) {
   return Buffer.concat([head, body]);
 }
 
+// ── helpers ──────────────────────────────────────────────────────────────────
+function markGroup(cx, cy, targetH) {
+  const s = targetH / MARK_BOX.h;
+  const tx = cx - (MARK_BOX.x + MARK_BOX.w / 2) * s;
+  const ty = cy - (MARK_BOX.y + MARK_BOX.h / 2) * s;
+  return `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(4)})">${MARK}</g>`;
+}
+
+function background(w, h, rx = 0) {
+  return `
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${BRAND.from}"/>
+      <stop offset="1" stop-color="${BRAND.to}"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#bg)"/>`;
+}
+
+function escapeXml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Greedy word wrap using an average glyph width estimate. */
+function wrap(text, fontSize, maxWidth) {
+  const perChar = fontSize * 0.55;
+  const maxChars = Math.max(4, Math.floor(maxWidth / perChar));
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word;
+    if (next.length > maxChars && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function textBlock(lines, cx, top, fontSize, color = '#FFFFFF') {
+  return lines
+    .map((line, i) => `<text x="${cx}" y="${top + i * fontSize * 1.22}" text-anchor="middle"
+        font-family="${FONT}" font-size="${fontSize}" font-weight="700"
+        letter-spacing="-0.5" fill="${color}">${escapeXml(line)}</text>`)
+    .join('\n');
+}
+
+/** Banner: gradient, mark, wrapped title, optional tagline. */
+function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free · Every platform', withText = true } = {}) {
+  const wide = w / h >= 2.0;
+  const pad = Math.round(Math.min(w, h) * 0.12);
+  const parts = [background(w, h, Math.min(w, h) * 0.06)];
+
+  if (wide) {
+    const markH = Math.round(h * 0.56);
+    const markCx = pad + Math.round((markH / MARK_BOX.h) * MARK_BOX.w / 2);
+    parts.push(markGroup(markCx, h / 2, markH));
+
+    if (withText) {
+      const textLeft = markCx + Math.round((markH / MARK_BOX.h) * MARK_BOX.w / 2) + Math.round(h * 0.12);
+      const avail = w - textLeft - pad;
+      const size = Math.max(10, Math.min(Math.round(h * 0.30), Math.round(avail / 6.2)));
+      const lines = wrap(title, size, avail);
+      const tag = tagline && h >= 90 ? wrap(tagline, Math.round(size * 0.55), avail) : [];
+      const totalH = lines.length * size * 1.22 + tag.length * size * 0.62 * 1.3;
+      let y = h / 2 - totalH / 2 + size;
+      parts.push(`<g text-anchor="start">`);
+      lines.forEach((line, i) => {
+        parts.push(`<text x="${textLeft}" y="${y + i * size * 1.22}" font-family="${FONT}"
+          font-size="${size}" font-weight="700" letter-spacing="-0.6" fill="#FFFFFF">${escapeXml(line)}</text>`);
+      });
+      y += lines.length * size * 1.22;
+      tag.forEach((line, i) => {
+        parts.push(`<text x="${textLeft}" y="${y + i * size * 0.62 * 1.3}" font-family="${FONT}"
+          font-size="${Math.round(size * 0.55)}" font-weight="500" fill="#E9E6FF">${escapeXml(line)}</text>`);
+      });
+      parts.push(`</g>`);
+    }
+  } else {
+    const markH = Math.round(h * 0.26);
+    parts.push(markGroup(w / 2, h * 0.32, markH));
+    if (withText) {
+      const avail = w - pad * 2;
+      const size = Math.max(10, Math.min(Math.round(h * 0.06), Math.round(w * 0.14)));
+      const lines = wrap(title, size, avail);
+      const top = Math.round(h * 0.32 + markH * 0.62);
+      parts.push(textBlock(lines, w / 2, top, size));
+      if (tagline && h >= 400) {
+        const tag = wrap(tagline, Math.round(size * 0.6), avail);
+        parts.push(textBlock(tag, w / 2, top + lines.length * size * 1.22 + size * 0.7, Math.round(size * 0.6), '#E9E6FF'));
+      }
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${parts.join('\n')}</svg>`;
+}
+
+/** Android adaptive foreground: transparent 108dp canvas, mark inside the 72dp safe zone. */
+function adaptiveForegroundSvg(size, color = '#FFFFFF') {
+  const safe = size * (72 / 108) * 0.92;
+  const markH = safe * 0.55;
+  const mark = markGroup(size / 2, size / 2, markH)
+    .replace(/stroke="#FFFFFF"/g, `stroke="${color}"`)
+    .replace(/fill="#34D399"/g, `fill="${color}"`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${mark}</svg>`;
+}
+
+/** Round launcher icon: circular gradient with the mark. */
+function roundSvg(size) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="${BRAND.from}"/><stop offset="1" stop-color="${BRAND.to}"/>
+  </linearGradient></defs>
+  <circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="url(#bg)"/>
+  ${markGroup(size / 2, size / 2, size * 0.30)}</svg>`;
+}
+
+// ── 1. platform icons ────────────────────────────────────────────────────────
 const app = path.join(ROOT, 'templates/starter');
 const androidRes = path.join(app, 'android/app/src/main/res');
 const iosSet = path.join(app, 'ios/Runner/Assets.xcassets/AppIcon.appiconset');
 const macSet = path.join(app, 'macos/Runner/Assets.xcassets/AppIcon.appiconset');
 const web = path.join(app, 'web');
 
-const written = [];
-const track = (p) => written.push(path.relative(ROOT, p));
-
-// 1. Master PNG used by the Flutter app and the Tauri icon generator.
 await png(1024, path.join(app, 'assets/icon/app_icon.png'));
-track(path.join(app, 'assets/icon/app_icon.png'));
 
-// 2. Android mipmaps.
-for (const [d, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
-  const p = path.join(androidRes, `mipmap-${d}/ic_launcher.png`);
-  await png(size, p);
-  track(p);
+const DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+for (const [d, size] of Object.entries(DENSITIES)) {
+  await png(size, path.join(androidRes, `mipmap-${d}/ic_launcher.png`));
+  await render(roundSvg(size), size, size, path.join(androidRes, `mipmap-${d}/ic_launcher_round.png`));
+  // adaptive foreground: 108dp canvas
+  const fg = Math.round(size * (108 / 48));
+  await render(adaptiveForegroundSvg(fg), fg, fg, path.join(androidRes, `mipmap-${d}/ic_launcher_foreground.png`));
+  await render(adaptiveForegroundSvg(fg, '#FFFFFF'), fg, fg, path.join(androidRes, `mipmap-${d}/ic_launcher_monochrome.png`));
 }
 
-// 3. iOS AppIcon set.
 const iosSizes = {
   'Icon-App-20x20@1x.png': 20, 'Icon-App-20x20@2x.png': 40, 'Icon-App-20x20@3x.png': 60,
   'Icon-App-29x29@1x.png': 29, 'Icon-App-29x29@2x.png': 58, 'Icon-App-29x29@3x.png': 87,
@@ -107,19 +247,13 @@ const iosSizes = {
   'Icon-App-83.5x83.5@2x.png': 167, 'Icon-App-1024x1024@1x.png': 1024,
 };
 for (const [name, size] of Object.entries(iosSizes)) {
-  const p = path.join(iosSet, name);
-  await png(size, p);
-  track(p);
+  await png(size, path.join(iosSet, name));
 }
 
-// 4. macOS AppIcon set.
 for (const size of [16, 32, 64, 128, 256, 512, 1024]) {
-  const p = path.join(macSet, `app_icon_${size}.png`);
-  await png(size, p);
-  track(p);
+  await png(size, path.join(macSet, `app_icon_${size}.png`));
 }
 
-// 5. Web icons.
 for (const [rel, size] of Object.entries({
   'favicon.png': 64,
   'icons/Icon-192.png': 192,
@@ -127,33 +261,108 @@ for (const [rel, size] of Object.entries({
   'icons/Icon-maskable-192.png': 192,
   'icons/Icon-maskable-512.png': 512,
 })) {
-  const p = path.join(web, rel);
-  await png(size, p);
-  track(p);
+  await png(size, path.join(web, rel));
 }
 
-// 6. Windows .ico.
 {
-  const sizes = [16, 24, 32, 48, 64, 128, 256];
   const entries = [];
-  for (const size of sizes) entries.push({ size, png: await pngBuffer(size) });
+  for (const size of [16, 24, 32, 48, 64, 128, 256]) entries.push({ size, png: await buf(svgAt(size), size, size) });
   const p = path.join(app, 'windows/runner/resources/app_icon.ico');
   fs.writeFileSync(p, ico(entries));
   track(p);
 }
 
-// 7. macOS .icns (Tauri CLI also regenerates its own copy).
 {
-  const entries = [];
   const map = [
     ['icp4', 16], ['icp5', 32], ['ic07', 128], ['ic08', 256], ['ic09', 512],
     ['ic10', 1024], ['ic11', 64], ['ic12', 64], ['ic13', 512], ['ic14', 512],
   ];
-  for (const [type, size] of map) entries.push({ type, png: await pngBuffer(size) });
+  const entries = [];
+  for (const [type, size] of map) entries.push({ type, png: await buf(svgAt(size), size, size) });
   const p = path.join(macSet, 'app_icon.icns');
   fs.writeFileSync(p, icns(entries));
   track(p);
 }
 
-console.log(`Rendered ${written.length} icons from branding/universal-dev.svg:`);
+// ── 2. adaptive-icon XML + manifest color ────────────────────────────────────
+{
+  const anydpi = path.join(androidRes, 'mipmap-anydpi-v26');
+  fs.mkdirSync(anydpi, { recursive: true });
+
+  const adaptive = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>
+</adaptive-icon>
+`;
+  for (const name of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+    const p = path.join(anydpi, name);
+    fs.writeFileSync(p, adaptive);
+    track(p);
+  }
+
+  const values = path.join(androidRes, 'values');
+  fs.mkdirSync(values, { recursive: true });
+  const colorXml = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">${BRAND.from}</color>
+</resources>
+`;
+  const p = path.join(values, 'ic_launcher_background.xml');
+  fs.writeFileSync(p, colorXml);
+  track(p);
+}
+
+// ── 3. ad-banner sizes (all standard IAB / ad-network sizes) ────────────────
+const AD_SIZES = [
+  [320, 50], [320, 100], [300, 250], [336, 280], [468, 60], [728, 90],
+  [970, 90], [970, 250], [120, 600], [160, 600], [300, 600], [250, 250],
+  [200, 200],
+];
+
+// ── 4. social / network creative sizes ───────────────────────────────────────
+const SOCIAL_SIZES = [
+  [1200, 628],   // link ad / Open Graph
+  [1080, 1080],  // square post
+  [1080, 1920],  // story
+  [1500, 500],   // X / Twitter header
+  [1280, 720],   // YouTube thumbnail
+  [2560, 1440],  // YouTube channel art
+];
+
+// ── 5. store / repo banners ──────────────────────────────────────────────────
+const STORE_SIZES = [
+  [1024, 500, 'play-feature-graphic'],
+  [1200, 630, 'open-graph'],
+  [1280, 640, 'github-social'],
+  [1600, 900, 'readme-hero'],
+];
+
+// Detect once whether SVG text actually rasterizes in this environment.
+async function textRenders() {
+  const a = await buf(bannerSvg(728, 90, { withText: true }), 728, 90);
+  const b = await buf(bannerSvg(728, 90, { withText: false }), 728, 90);
+  return !a.equals(b);
+}
+
+const TEXT_OK = await textRenders();
+if (!TEXT_OK) {
+  console.warn('WARNING: SVG text did not rasterize here; banners are rendered without text.');
+}
+
+for (const [w, h] of AD_SIZES) {
+  await render(bannerSvg(w, h, { withText: TEXT_OK }), w, h,
+    path.join(ROOT, 'branding/exports/ads', `${w}x${h}.png`));
+}
+for (const [w, h] of SOCIAL_SIZES) {
+  await render(bannerSvg(w, h, { withText: TEXT_OK }), w, h,
+    path.join(ROOT, 'branding/exports/social', `${w}x${h}.png`));
+}
+for (const [w, h, name] of STORE_SIZES) {
+  await render(bannerSvg(w, h, { withText: TEXT_OK }), w, h,
+    path.join(ROOT, 'branding/exports/store', `${name}-${w}x${h}.png`));
+}
+
+console.log(`Rendered ${written.length} assets from branding/universal-dev.svg:`);
 for (const w of written) console.log('  ' + w);
