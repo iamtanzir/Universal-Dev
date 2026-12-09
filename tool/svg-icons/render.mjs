@@ -107,14 +107,67 @@ function markGroup(cx, cy, targetH) {
 }
 
 function background(w, h, rx = 0) {
+  const m = Math.max(w, h);
   return `
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${BRAND.from}"/>
-      <stop offset="1" stop-color="${BRAND.to}"/>
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="0.45" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#C026D3"/>
     </linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <radialGradient id="orbA">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.50"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbB">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbC">
+      <stop offset="0" stop-color="#EC4899" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#EC4899" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#FFFFFF" opacity="0.16"/>
+    </pattern>
   </defs>
-  <rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#bg)"/>`;
+  <rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#bg)"/>
+  <circle cx="${(w * 0.88).toFixed(1)}" cy="${(h * 0.05).toFixed(1)}" r="${(m * 0.38).toFixed(1)}" fill="url(#orbA)"/>
+  <circle cx="${(w * 0.08).toFixed(1)}" cy="${(h * 0.95).toFixed(1)}" r="${(m * 0.42).toFixed(1)}" fill="url(#orbB)"/>
+  <circle cx="${(w * 0.55).toFixed(1)}" cy="${(h * 1.05).toFixed(1)}" r="${(m * 0.30).toFixed(1)}" fill="url(#orbC)"/>
+  <rect x="0" y="0" width="${w}" height="${h}" fill="url(#dots)"/>`;
+}
+
+/** Glassmorphism panel inset inside the banner. */
+function glassPanel(w, h) {
+  const inset = Math.max(5, Math.round(Math.min(w, h) * 0.07));
+  const rx = Math.max(6, Math.round(Math.min(w, h) * 0.14));
+  const x2 = w - inset;
+  return `
+  <rect x="${inset}" y="${inset}" width="${w - inset * 2}" height="${h - inset * 2}" rx="${rx}"
+        fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="1.5"/>
+  <rect x="${inset + 2}" y="${inset + 2}" width="${w - inset * 2 - 4}" height="${h - inset * 2 - 4}" rx="${Math.max(4, rx - 2)}"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+  <path d="M ${inset + rx} ${inset + 1.5} H ${x2 - rx}" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.5" fill="none"/>`;
+}
+
+/** Mark with a fake-3D extrusion: two offset shadow layers under the flat mark. */
+function markGroup3d(cx, cy, targetH) {
+  const s = targetH / MARK_BOX.h;
+  const baseX = cx - (MARK_BOX.x + MARK_BOX.w / 2) * s;
+  const baseY = cy - (MARK_BOX.y + MARK_BOX.h / 2) * s;
+  const layers = [
+    { dx: targetH * 0.045, dy: targetH * 0.055, color: '#1E1B4B', opacity: 0.38 },
+    { dx: targetH * 0.022, dy: targetH * 0.028, color: '#818CF8', opacity: 0.55 },
+  ];
+  const shadows = layers.map((l) =>
+    `<g transform="translate(${(baseX + l.dx).toFixed(2)} ${(baseY + l.dy).toFixed(2)}) scale(${s.toFixed(4)})" opacity="${l.opacity}">${MARK.replaceAll('#FFFFFF', l.color).replaceAll('#34D399', l.color)}</g>`
+  );
+  return shadows.join('\n') + '\n' + markGroup(cx, cy, targetH);
 }
 
 function escapeXml(s) {
@@ -156,7 +209,7 @@ function fitText(text, avail, maxSize, maxLines) {
 
 /** Banner: full-bleed gradient, mark, wrapped title, optional tagline. */
 function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every platform', withText = true } = {}) {
-  const parts = [background(w, h, 0)];
+  const parts = [background(w, h, 0), glassPanel(w, h)];
   const pad = Math.max(8, Math.round(Math.min(w, h) * 0.10));
   const wide = w >= h * 1.6;
 
@@ -165,7 +218,7 @@ function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every plat
     const markH = Math.max(16, Math.min(Math.round(h * 0.64), Math.floor((w * 0.38) / markAspect)));
     const markW = Math.round((markH * MARK_BOX.w) / MARK_BOX.h);
     const markCx = pad + Math.round(markW / 2);
-    parts.push(markGroup(markCx, h / 2, markH));
+    parts.push(markGroup3d(markCx, h / 2, markH));
 
     if (withText) {
       const textLeft = markCx + Math.round(markW / 2) + Math.round(h * 0.10);
@@ -190,7 +243,7 @@ function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every plat
       let y = h / 2 - blockH / 2 + size * 0.85;
       parts.push('<g text-anchor="start">');
       lines.forEach((line, i) => {
-        parts.push(`<text x="${textLeft}" y="${Math.round(y + i * lineH)}" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
+        parts.push(`<text x="${textLeft}" y="${Math.round(y + i * lineH)}" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="url(#txt)">${escapeXml(line)}</text>`);
       });
       let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.6 + tagSize;
       tagLines.forEach((line, i) => {
@@ -228,12 +281,12 @@ function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every plat
     const startY = Math.round((h - blockH) / 2);
     const markCy = startY + markH / 2;
 
-    parts.push(markGroup(w / 2, markCy, markH));
+    parts.push(markGroup3d(w / 2, markCy, markH));
 
     if (withText) {
       let y = startY + markH + textGap + size * 0.85;
       lines.forEach((line, i) => {
-        parts.push(`<text x="${w / 2}" y="${Math.round(y + i * lineH)}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
+        parts.push(`<text x="${w / 2}" y="${Math.round(y + i * lineH)}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="url(#txt)">${escapeXml(line)}</text>`);
       });
       let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.7 + tagSize;
       tagLines.forEach((line, i) => {
