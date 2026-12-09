@@ -1,1 +1,17 @@
-﻿{"name":"universal-starter-tauri","version":"1.0.0","private":true}
+﻿{
+  "name": "universal-dev-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Universal Dev desktop shell - native app-builder toolchain (Tauri 2.0)",
+  "author": "Tanzir Ahmed (https://github.com/iamtanzir)",
+  "license": "GPL-3.0",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icon": "tauri icon ../starter/assets/icon/app_icon.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

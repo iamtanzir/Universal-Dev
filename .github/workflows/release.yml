@@ -1,0 +1,386 @@
+name: Universal Dev - All Platform Builds
+
+# Formula (learned from the reference release pipeline, applied with our own names):
+#   core (tests + web + source) -> per-platform jobs -> desktop matrix
+#   (Windows / macOS both arches in ONE job / Linux) -> publish
+#     (flatten artifacts, SHA256SUMS, All-Platform-Builds.zip, GitHub Release)
+#
+# Native + web, never web-only. Apple targets run on the sandboxed macOS
+# runner; you never need Apple OS on your own machine. Signed Apple installs
+# need Apple credentials (see docs/APPLE_SIGNING.md).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: universal-dev-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  APP_DIR: templates/starter
+  TAURI_DIR: templates/starter-tauri
+
+jobs:
+  # ───────────────────────────── core ────────────────────────────────────────
+  core:
+    name: Core - native tests, Flutter tests, web, source
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Install native toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build
+      - name: C/C++ core build and sample run
+        run: |
+          cmake -S . -B build-cpp -G Ninja -DSPRT_ENABLE_WINDOW=OFF
+          cmake --build build-cpp -j 4
+          APP_EXE="$(find build-cpp -name app -type f | head -n 1)"
+          "$APP_EXE"
+      - name: Flutter analyze and test
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build web app
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build web --release
+      - name: Package web and source
+        run: |
+          mkdir -p release/web release/source
+          ( cd "$APP_DIR/build/web" && zip -qry "$GITHUB_WORKSPACE/release/web/UniversalDev-Web.zip" . )
+          git archive --format=zip --prefix=Universal-Dev/ -o release/source/UniversalDev-Source.zip HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-uploads
+          path: |
+            release/web/*.zip
+            release/source/*.zip
+          if-no-files-found: error
+
+  # ───────────────────────────── android ─────────────────────────────────────
+  android:
+    name: Android (native .apk/.aab)
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Restore Android keystore
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && printf '%s' "$KEYSTORE_B64" | base64 -d > /tmp/keystore.jks 2>/dev/null; then
+            mv /tmp/keystore.jks android/app/upload-keystore.jks
+            printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
+            echo "Release keystore restored"
+          else
+            echo "No valid keystore secret; debug signing will be used"
+          fi
+      - name: Build APK and AAB
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter pub get
+          flutter build apk --release
+          flutter build appbundle --release
+      - name: Collect
+        run: |
+          mkdir -p release/android
+          cp "$APP_DIR/build/app/outputs/flutter-apk/app-release.apk" release/android/UniversalDev-Android.apk
+          cp "$APP_DIR/build/app/outputs/bundle/release/app-release.aab" release/android/UniversalDev-Android.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-uploads
+          path: release/android/*
+          if-no-files-found: error
+
+  # ─────────────────────────────── ios ───────────────────────────────────────
+  ios:
+    name: iOS (native .ipa/.xcarchive)
+    needs: core
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Build iOS archive and IPA
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          mkdir -p "$GITHUB_WORKSPACE/release/ios"
+
+          if [ -n "${IOS_CERTIFICATE:-}" ]; then
+            "$GITHUB_WORKSPACE/scripts/apple-keychain.sh" IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD
+            if [ -n "${IOS_PROVISIONING_PROFILE:-}" ]; then
+              mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+              printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 --decode \
+                > "$HOME/Library/MobileDevice/Provisioning Profiles/universal-dev.mobileprovision"
+            fi
+            flutter build ipa --release
+            cp build/ios/ipa/*.ipa "$GITHUB_WORKSPACE/release/ios/UniversalDev-iOS.ipa"
+          else
+            echo "No iOS certificate secret; building an unsigned IPA"
+            flutter build ios --release --no-codesign
+            mkdir -p Payload
+            cp -R build/ios/iphoneos/Runner.app Payload/
+            zip -qry "$GITHUB_WORKSPACE/release/ios/UniversalDev-iOS-unsigned.ipa" Payload
+          fi
+
+          if [ -d build/ios/archive ]; then
+            ( cd build/ios/archive && zip -qry "$GITHUB_WORKSPACE/release/ios/UniversalDev-iOS.xcarchive.zip" Runner.xcarchive )
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-uploads
+          path: release/ios/*
+          if-no-files-found: warn
+
+  # ───────────────────────────── desktop ─────────────────────────────────────
+  desktop:
+    name: Desktop - Tauri 2.0 (${{ matrix.label }})
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            label: Windows x64
+          # Both Mac architectures in ONE job (two sequential Tauri builds):
+          # macOS runners are the scarce pool; three concurrent macOS jobs have
+          # been the safe maximum in practice.
+          - os: macos-latest
+            target: universal-apple-darwin
+            label: macOS (Apple Silicon + Intel)
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            label: Linux x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      CARGO_BUILD_JOBS: "2"
+      NO_STRIP: "true"
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Add macOS targets (universal)
+        if: matrix.target == 'universal-apple-darwin'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Add Rust target
+        if: matrix.target != 'universal-apple-darwin'
+        run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: templates/starter-tauri/src-tauri
+          key: ${{ matrix.target }}
+      - name: Install Linux prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Import Windows code signing certificate
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'universal-dev-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $pfx
+          $conf = 'templates/starter-tauri/src-tauri/tauri.conf.json'
+          $json = Get-Content $conf -Raw | ConvertFrom-Json
+          if (-not $json.bundle.windows) {
+            $json.bundle | Add-Member -NotePropertyName windows -NotePropertyValue ([pscustomobject]@{}) -Force
+          }
+          $json.bundle.windows | Add-Member -NotePropertyName certificateThumbprint -NotePropertyValue $cert.Thumbprint -Force
+          $json.bundle.windows | Add-Member -NotePropertyName digestAlgorithm -NotePropertyValue 'sha256' -Force
+          $json.bundle.windows | Add-Member -NotePropertyName timestampUrl -NotePropertyValue 'http://timestamp.digicert.com' -Force
+          $json | ConvertTo-Json -Depth 20 | Set-Content $conf -Encoding utf8
+          "WINDOWS_CERT_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Test and build Tauri desktop
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          if [ -n "${APPLE_CERTIFICATE:-}" ] && [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
+            echo "::error::APPLE_SIGNING_IDENTITY secret is required with APPLE_CERTIFICATE"
+            exit 1
+          fi
+          if [ "${{ matrix.target }}" = "universal-apple-darwin" ]; then
+            # Test once on the host architecture; the two release builds are the real check.
+            cargo test --manifest-path templates/starter-tauri/src-tauri/Cargo.toml --target aarch64-apple-darwin --lib
+            bash scripts/build-tauri.sh aarch64-apple-darwin
+            bash scripts/build-tauri.sh x86_64-apple-darwin
+          else
+            cargo test --manifest-path templates/starter-tauri/src-tauri/Cargo.toml --target '${{ matrix.target }}' --lib
+            bash scripts/build-tauri.sh '${{ matrix.target }}'
+          fi
+      - name: Verify Windows signatures
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        run: |
+          foreach ($f in 'release/native-desktop/UniversalDev-Setup.exe', 'release/native-desktop/UniversalDev-Portable.exe') {
+            $sig = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($sig.Status) $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "Signature not valid: $f" }
+          }
+      - name: Verify macOS signature and notarization
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HAS_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          HAS_NOTARY: ${{ secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          set -euo pipefail
+          for T in aarch64-apple-darwin x86_64-apple-darwin; do
+            APP="templates/starter-tauri/src-tauri/target/$T/release/bundle/macos/Universal Dev.app"
+            test -d "$APP" || { echo "::error::missing $APP"; exit 1; }
+            test -x "$APP/Contents/MacOS/universal-dev"
+            if [ "$HAS_CERT" = true ]; then
+              codesign --verify --deep --strict --verbose=2 "$APP"
+              codesign -dv --verbose=4 "$APP" 2>&1 | grep -q 'Authority=Developer ID Application'
+            fi
+          done
+          if [ "$HAS_NOTARY" = true ]; then
+            DMG=$(ls release/native-desktop/UniversalDev-macOS-*.dmg | head -n 1)
+            xcrun stapler validate "$DMG"
+            spctl --assess --type open --context context:primary-signature -v "$DMG"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.target }}-uploads
+          path: release/native-desktop/*
+          if-no-files-found: error
+
+  # ───────────────────────────── publish ─────────────────────────────────────
+  publish:
+    name: Publish all platforms
+    needs: [core, android, ios, desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*-uploads"
+          path: uploads
+          merge-multiple: true
+      - name: Verify and assemble packages
+        run: |
+          set -euo pipefail
+          # Artifacts with several paths keep subfolders; release assets must be flat.
+          find uploads -mindepth 2 -type f -exec mv -t uploads {} +
+          find uploads -mindepth 1 -type d -empty -delete
+          ls -la uploads
+
+          mkdir -p release
+          cp uploads/* release/
+          ( cd release && sha256sum * > SHA256SUMS.txt )
+
+          cat > START-HERE.md <<'EOF'
+          # Universal Dev
+
+          Native + web builds for every platform. Not web-only.
+
+          - Android: UniversalDev-Android.apk / .aab
+          - Windows: UniversalDev-Setup.exe / UniversalDev-Portable.exe / UniversalDev-Windows-x64.zip
+          - macOS:   UniversalDev-macOS-arm64.dmg / UniversalDev-macOS-x64.dmg (+ .zip)
+          - Linux:   UniversalDev-Linux-x86_64.AppImage / .deb / .tar.gz
+          - iOS:     UniversalDev-iOS.ipa (signed) or UniversalDev-iOS-unsigned.ipa
+          - Web:     UniversalDev-Web.zip
+          - Checksums: SHA256SUMS.txt
+
+          Developer: Tanzir Ahmed (https://github.com/iamtanzir)
+          Support for Buying Coffee: https://www.supportkori.com/tanzirahmed
+          License: GPL-3.0
+
+          Signed Apple/Windows installers appear only when the repository
+          secrets are configured (see docs/APPLE_SIGNING.md).
+          EOF
+
+          mkdir -p complete
+          cp -R release complete/builds
+          cp START-HERE.md complete/
+          ( cd complete && zip -qry "$GITHUB_WORKSPACE/UniversalDev-All-Platform-Builds.zip" . )
+          unzip -tq UniversalDev-All-Platform-Builds.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UniversalDev-All-Platform-Builds
+          path: |
+            UniversalDev-All-Platform-Builds.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="native-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          fi
+
+          {
+            echo "# Universal Dev"
+            echo
+            echo "Native + web builds. Not web-only."
+            echo
+            echo "- Developer: https://github.com/iamtanzir"
+            echo "- Support for Buying Coffee: https://www.supportkori.com/tanzirahmed"
+            echo "- License: GPL-3.0 (credit is mandatory and non-removable)"
+            echo "- Signed installers only when repo secrets are set (docs/APPLE_SIGNING.md)"
+          } > notes.md
+
+          gh release create "$tag" release/* UniversalDev-All-Platform-Builds.zip \
+            --target "$GITHUB_SHA" \
+            --title "Universal Dev $tag" \
+            --notes-file notes.md \
+            --latest

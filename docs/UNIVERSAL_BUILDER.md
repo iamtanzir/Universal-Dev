@@ -5,7 +5,7 @@
 > Never ship a notes app (or any specific app) as "Universal Dev".
 
 > **One codebase → every operating system, as NATIVE installable apps.**
-> **No web apps.** No per-platform rewrite. No paid services. **Toolchain bypass.** Sandboxed.
+> Native + web, never web-only. No per-platform rewrite. No paid services. **Toolchain bypass.** Sandboxed.
 
 This document is the canonical description of Universal Dev as a **universal app-builder toolchain**,
 and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Claude, Codex, Cursor…).
@@ -16,8 +16,8 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
 
 | You want… | Universal Dev gives you… | Catch |
 |---|---|---|
-| Build **any** kind of software | Flutter native engine; your project's `lib/`; all platforms | Must be expressible in Flutter/your code; no web output |
-| **Not** a web app | native artifacts only; `web` target removed | — |
+| Build **any** kind of software | Flutter native engine; your project's `lib/`; all platforms | Must be expressible in Flutter/your code; web is added, not web-only |
+| Web output too | native artifacts **and** a web build (latest instruction) | Never web-only: native artifacts are always produced |
 | No Apple OS on my machine | Apple targets built in a sandboxed **macOS** runner (free CI) | Apple's `xcodebuild`/`codesign` exist only on macOS *somewhere*; you don't need it *locally* |
 | **Toolchain bypass** | sandbox auto-provisions SDK/NDK/MSVC/GTK/Gradle | first run downloads toolchain inside sandbox |
 | iOS without Apple Developer | **unsigned** `.ipa` produced; signing optional | signed installs still need an Apple cert, not Universal Dev's fault |
@@ -25,7 +25,7 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
 | **Sandbox** | every build isolated; nothing touches host except `dist/` | — |
 | Teach any AI agent | `skills/universal-dev/SKILL.md` (ECC-style) | — |
 
-**No web apps.** Web/PWA/browser-only output is explicitly out of scope. The user said remember this.
+**Native + web, never web-only.** Web output is included (latest instruction), but a web-only product is never produced: native artifacts are always built.
 
 ---
 
@@ -50,7 +50,7 @@ and it doubles as a ready-to-use **skill for any AI agent** (ECC, OpenCode, Clau
                                             ▼  dist/  (native artifacts only)
 ```
 
-Engine = **Flutter** by default (CLI/core → Rust/Go, see §2.5). No web target. No Electron-as-product. No per-OS source forks.
+Engine = **Flutter** by default (CLI/core → Rust/Go, see §2.5). Web target included, never web-only. No Electron-as-product. No per-OS source forks.
 
 ### 2.5 Choosing the framework (by app kind)
 
@@ -63,7 +63,7 @@ One codebase across OSes needs a cross-platform framework; pick by goal, not hab
 | Shared logic, per-OS UI | Kotlin Multiplatform + Compose | Share business logic, native-feel UI | More per-platform UI work |
 | JS/TS mobile-first | React Native / Expo | Big ecosystem, Android/iOS | Equal desktop coverage needs extra bridges |
 | CLI / backend / core engine | **Rust or Go** | Cross-compile one code → Windows/macOS/Linux binaries | GUI needs an extra UI framework |
-| Always-on desktop, web-tech team | Tauri / Electron | Desktop apps fast from web skills | **Out of scope here** — web-frontend based, user rule: no web apps |
+| Always-on desktop, web-tech team | Tauri / Electron | Desktop apps fast from web skills | Chosen for PC (Tauri 2.0); a web UI inside a native shell is not a web-only output |
 
 Reality check on "100% toolchain bypass": code can be one codebase, but iOS/macOS final
 build + signing/publishing still require Apple's tooling somewhere. Universal Dev bypasses
@@ -112,7 +112,7 @@ See `sandbox/README.md`.
 ## 5. Native-only build script
 
 ```powershell
-# everything native; never a web build. -AppDir = YOUR project (default: sample template)
+# native outputs (+ web separately, never web-only). -AppDir = YOUR project (default: sample template)
 pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your\project -Targets all
 pwsh -File tool\universal-build.ps1 -Targets android        # sample template proof build
 ```
@@ -162,7 +162,7 @@ toolchain bypass, 100% free, remember ECC + REA.**
 
 ## 10. What stays excluded
 
-- ❌ Web apps / PWA-as-product
+- ❌ Web-only output (web is included, native always also produced)
 - ❌ Browser-extension-only apps
 - ❌ Per-platform separate codebases
 - ❌ Requiring a local Apple Mac for you (a sandboxed macOS *runner* is used instead)

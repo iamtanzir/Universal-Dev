@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Build the Tauri 2.0 desktop shell for one Rust target and collect release
+# assets under release/native-desktop/.
+#
+# Usage: build-tauri.sh <rust-target>
+#
+# Run on the matching OS with Rust and Tauri system prerequisites installed
+# (the CI sandbox provisions them). Apple targets still need macOS *somewhere*
+# for .dmg and for signed/notarized installs; that is the sandboxed macOS
+# runner, never your own machine.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+TARGET="${1:?usage: build-tauri.sh <rust-target>}"
+OUT="$ROOT/release/native-desktop"
+mkdir -p "$OUT"
+
+# Tauri signs/notarizes macOS builds only when these are set; empty values
+# must be unset, or the bundler treats them as an empty identity.
+for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+         APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+  [ -n "${!v:-}" ] || unset "$v"
+done
+
+cd templates/starter-tauri
+npm install --no-audit --no-fund
+
+case "$TARGET" in
+  *windows*)          BUNDLES=(--bundles nsis) ;;
+  *apple-darwin*)     BUNDLES=(--bundles dmg) ;;
+  *linux*)            BUNDLES=(--bundles appimage,deb) ;;
+  *)                  BUNDLES=() ;;
+esac
+
+npx tauri build --target "$TARGET" "${BUNDLES[@]}"
+
+BUILD="$PWD/src-tauri/target/$TARGET/release"
+
+case "$TARGET" in
+  x86_64-pc-windows-msvc)
+    cp "$BUILD"/bundle/nsis/*.exe "$OUT/UniversalDev-Setup.exe"
+    cp "$BUILD/universal-dev.exe" "$OUT/UniversalDev-Portable.exe"
+
+    if [ -n "${WINDOWS_CERT_THUMBPRINT:-}" ]; then
+      SIGNTOOL="$(ls "/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/signtool.exe | sort -V | tail -n1)"
+      for exe in "$OUT/UniversalDev-Portable.exe" "$OUT/UniversalDev-Setup.exe"; do
+        "$SIGNTOOL" sign //sha1 "$WINDOWS_CERT_THUMBPRINT" //fd sha256 \
+          //tr http://timestamp.digicert.com //td sha256 "$exe"
+      done
+    fi
+
+    powershell -NoProfile -Command \
+      "Compress-Archive -Path '$BUILD/universal-dev.exe' -DestinationPath '$OUT/UniversalDev-Windows-x64.zip' -Force"
+    ;;
+
+  aarch64-apple-darwin|x86_64-apple-darwin)
+    if [ "$TARGET" = aarch64-apple-darwin ]; then ARCH=arm64; LABEL=AppleSilicon; else ARCH=x64; LABEL=Intel; fi
+    cp "$BUILD"/bundle/dmg/*.dmg "$OUT/UniversalDev-macOS-$ARCH.dmg"
+    ( cd "$BUILD/bundle/macos" && zip -qry "$OUT/UniversalDev-macOS-$LABEL.zip" "Universal Dev.app" )
+    ;;
+
+  x86_64-unknown-linux-gnu)
+    cp "$BUILD"/bundle/appimage/*.AppImage "$OUT/UniversalDev-Linux-x86_64.AppImage"
+    cp "$BUILD"/bundle/deb/*.deb "$OUT/UniversalDev-Linux-amd64.deb"
+    ( cd "$BUILD" && tar czf "$OUT/UniversalDev-Linux-x64.tar.gz" universal-dev )
+    ;;
+
+  *)
+    echo "Unsupported target: $TARGET" >&2
+    exit 2
+    ;;
+esac
+
+echo "Release assets in $OUT:"
+ls -lh "$OUT"

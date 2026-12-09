@@ -1,9 +1,9 @@
----
+﻿---
 name: universal-dev
 description: >-
   Build ANY kind of software as NATIVE apps for ALL operating systems from one codebase —
   Android (.apk/.aab), iOS (.ipa), macOS (.dmg/.app), Windows (.exe), Linux — WITHOUT
-  needing Apple OS / macOS on your own machine, with no web apps and no per-app web build,
+  needing Apple OS / macOS on your own machine, with web output included but never web-only,
   100% free, inside a sandbox. Use this skill when a user wants to create, scaffold, or build
   a cross-platform app, produce installable artifacts for every platform, bypass toolchain
   setup, work without Apple hardware for macOS/iOS, or teach an AI agent to build native apps.
@@ -18,10 +18,7 @@ description: >-
 
 ## The one rule you must remember
 
-**NO WEB APPS.** The output is always a *native* installable artifact per operating system.
-Never scaffold a "web app" or a PWA as the product. A Flutter/web target, an Electron shell,
-or a browser-extension-only app does **not** satisfy this skill. If asked for a web app,
-say it's out of scope for Universal Dev and produce native apps instead.
+**NATIVE + WEB, NEVER WEB-ONLY.** Output is native installable artifacts per operating system **and** a web build (latest instruction). Never web-only: native artifacts are always produced. A web UI inside a Capacitor/Tauri native shell is not a web-app-only product.
 
 ## What you output
 
@@ -46,7 +43,7 @@ say it's out of scope for Universal Dev and produce native apps instead.
   assumed; offline-first apps.
 - **100% free.** No paid services, no Apple Developer requirement to *produce* unsigned
   artifacts, no license keys. Free CI minutes + free toolchains only.
-- **No web apps.** See rule #1.
+- **Native + web, never web-only.** See rule #1.
 
 ## Honest reality you must not hide
 
@@ -68,7 +65,7 @@ One codebase across OSes needs a cross-platform framework. Pick by what you're b
 | Shared business logic, native UI per OS | Kotlin Multiplatform + Compose Multiplatform | Share logic; native/desktop UI | More per-platform UI code than Flutter |
 | Mobile-first JS/TS team | React Native / Expo | Huge ecosystem, Android+iOS | Equal coverage on desktop needs extra bridges/config |
 | **CLI tool / backend / core engine** | **Rust or Go** | Cross-compile binaries for Windows/macOS/Linux from one code; tiny/fast | GUI needs a UI framework on top |
-| Lightweight modern desktop, web-tech UI team | Tauri (Rust+WebView) / Electron | Small/fast, web-tech skills | **Rejected by Universal Dev policy** — output is web-frontend based; user rule is *no web apps* |
+| Lightweight modern desktop, web-tech UI team | Tauri (Rust+WebView) / Electron | Small/fast, web-tech skills | Chosen for PC (Tauri 2.0) by the user; web-tech UI inside a native shell is not a web-only output |
 
 **Universal Dev default:** Flutter for every GUI app; Rust/Go only when the deliverable is
 a CLI/core binary. Always state the chosen stack and why. Apple builds (iOS/macOS) still need
@@ -77,10 +74,10 @@ Apple tooling *somewhere* — the sandbox macOS runner provides it, so the user 
 
 ## When invoked
 
-1. Confirm what to build. Ask only if genuinely ambiguous. Reaffirm: native, not web.
+1. Confirm what to build. Ask only if genuinely ambiguous. Reaffirm: native + web, never web-only.
 2. Choose the stack from the table above (Flutter by default for GUI). Scaffold the user's
    own project (or copy `templates/starter/` as a starting point and replace `lib/`).
-3. Put shared logic in your project's `lib/`. No web platform.
+3. Put shared logic in your project's `lib/`. Add a web target too, but never web-only.
 4. Build inside the sandbox: `pwsh -File tool/universal-build.ps1 -AppDir <project> -Targets all`.
 5. Emit artifacts into `dist/`. Always report which artifacts were produced and which were skipped.
 6. If REA is requested (clone/reverse-engineer a shipped app), load the
@@ -99,11 +96,11 @@ Apple tooling *somewhere* — the sandbox macOS runner provides it, so the user 
 
 Universal Dev works *with* ECC (`npx ecc-universal install --target opencode --profile developer`).
 ECC provides skills/agents/hooks/memory/planning. Universal Dev provides the native
-build engine + sandbox + no-web + toolchain-bypass. Do not re-implement ECC; defer to it.
+build engine + sandbox + native-plus-web (never web-only) + toolchain-bypass. Do not re-implement ECC; defer to it.
 
 ## Reference
 
 - `docs/UNIVERSAL_BUILDER.md` — full guide
-- `tool/universal-build.ps1` — sandboxed native build (no web)
+- `tool/universal-build.ps1` — sandboxed native build (web built separately, never web-only)
 - `sandbox/` — Dockerfile + compose for isolated builds
 - `.github/workflows/native.yml` — CI, native-only

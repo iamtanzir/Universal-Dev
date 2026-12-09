@@ -1,2 +1,122 @@
-﻿<!doctype html><html><head><meta charset="utf-8"><title>universal-starter-tauri</title></head>
-<body><h1>universal-starter-tauri</h1><p>Native shell sample input. Replace with your app UI. Not a web-app output.</p></body></html>
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Dev</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-alt: #f5f6fa;
+      --fg: #16181d;
+      --muted: #6b7280;
+      --border: #e3e6ee;
+      --primary: #4f46e5;
+      --ok: #10b981;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12141a;
+        --bg-alt: #1a1d25;
+        --fg: #eceef4;
+        --muted: #9aa3b2;
+        --border: #2a2f3a;
+        --primary: #6366f1;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Bengali", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    main { width: 100%; max-width: 560px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff; font-weight: 800; font-size: 15px; letter-spacing: -0.5px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--bg-alt);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 4px 0; }
+    .row span:first-child { color: var(--muted); }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ok) 18%, transparent);
+      color: var(--ok); font-size: 11px; font-weight: 700;
+    }
+    a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; }
+    footer { margin-top: 16px; font-size: 11px; color: var(--muted); text-align: center; }
+    button {
+      font: inherit; cursor: pointer; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg);
+      padding: 7px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    }
+    button:hover { border-color: var(--primary); color: var(--primary); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="logo">&lt;U/&gt;</div>
+      <div>
+        <h1>Universal Dev</h1>
+        <p class="sub">Native app-builder toolchain · Tauri 2.0 desktop shell</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row"><span>Engine</span><span>Tauri 2.0 (Rust core)</span></div>
+      <div class="row"><span>Output</span><span>Native + web, never web-only</span></div>
+      <div class="row"><span>Platform</span><span id="platform">detecting…</span></div>
+      <div class="row"><span>Status</span><span class="badge">running natively</span></div>
+      <div class="row" style="justify-content:flex-end; padding-top: 10px;">
+        <button id="refresh">Detect platform again</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="links">
+        <a href="https://github.com/iamtanzir/Universal-Dev" target="_blank" rel="noopener">GitHub repo</a>
+        <a href="https://github.com/iamtanzir" target="_blank" rel="noopener">Developer</a>
+        <a href="https://www.supportkori.com/tanzirahmed" target="_blank" rel="noopener">☕ Support for Buying Coffee</a>
+      </div>
+    </section>
+
+    <footer>
+      Developed by Tanzir Ahmed · GPL-3.0 · Credit mandatory and non-removable
+    </footer>
+  </main>
+
+  <script>
+    async function detect() {
+      const el = document.getElementById("platform");
+      try {
+        const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+        el.textContent = invoke ? await invoke("platform") : "browser preview";
+      } catch (e) {
+        el.textContent = "unavailable";
+      }
+    }
+    document.getElementById("refresh").addEventListener("click", detect);
+    detect();
+  </script>
+</body>
+</html>

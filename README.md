@@ -22,7 +22,7 @@ From any single codebase (any Flutter project), produce **native installables fo
 
 - ❌ **This is not Digital Note.** Digital Note is a separate product/repo; none of its code is used here.
 - ❌ **This is not a notes app.** A notes app was mistakenly shipped as the product in an earlier version; that has been removed.
-- ❌ **No web apps.** No web/PWA/browser-extension output; no `web` target.
+- ✅ **Web output is included too** (latest instruction): native **and** web builds, **never web-only**. Native artifacts are always still produced.
 - ✅ **It is a factory / toolchain:** input any project or idea → plan + implement (e.g. with ECC) → build inside a sandbox with toolchain bypass → native artifacts for every OS.
 - ✅ `templates/starter/` is only a neutral **sample** used to prove the toolchain works — it is not a product.
 
@@ -95,7 +95,7 @@ One codebase across OSes needs a cross-platform framework; pick by goal, not hab
 | **Mobile (chosen)** | **Capacitor** | Native APK/IPA shell around a web UI | Produces native apps; **not a web-app output**; iOS still needs macOS *somewhere*; latest CLI needs Node 24. See [docs/ENGINES.md](docs/ENGINES.md) |
 | **PC / desktop (chosen)** | **Tauri 2.0** | Fast native desktop (EXE/DMG/Linux) + Rust core, web-tech UI | Produces native apps; **not a web-app output**; needs Rust + native deps + macOS *somewhere* for .dmg. See [docs/ENGINES.md](docs/ENGINES.md) |
 
-**Chosen engines:** **Capacitor (mobile)** + **Tauri 2.0 (PC)** are the inbuilt native frameworks for this toolchain; **Flutter** remains a verified fallback. Output is always **native**, never a web app. **Capacitor/Tauri produce native artifacts but wrap a web UI inside** — that is not a web-app output. (My earlier blanket *Tauri rejected* is overridden by your explicit choice; see [docs/ENGINES.md](docs/ENGINES.md).)
+**Chosen engines:** **Capacitor (mobile)** + **Tauri 2.0 (PC)** are the inbuilt native frameworks for this toolchain; **Flutter** remains a verified fallback. Output is always **native + web, never web-only**; native artifacts are always produced. **Capacitor/Tauri produce native artifacts but wrap a web UI inside** — that is not a web-app output. (My earlier blanket *Tauri rejected* is overridden by your explicit choice; see [docs/ENGINES.md](docs/ENGINES.md).)
 
 Rust/Go additionally for a CLI/core binary.
 
@@ -103,7 +103,7 @@ Rust/Go additionally for a CLI/core binary.
 
 ## Teach any AI agent (Skill)
 
-Drop `skills/universal-dev/SKILL.md` into any harness (ECC / OpenCode / Claude / Codex / Cursor). It teaches the agent: **build anything, native, every OS, no web, toolchain bypass, sandbox, no Apple-OS-on-your-machine, 100% free.**
+Drop `skills/universal-dev/SKILL.md` into any harness (ECC / OpenCode / Claude / Codex / Cursor). It teaches the agent: **build anything, native + web (not web-only), every OS, toolchain bypass, sandbox, no Apple-OS-on-your-machine, 100% free.**
 
 Works with **ECC**: `npx ecc-universal install --target opencode --profile opencode`. **REA** (`reverse-engineer-anything`) lets you analyze a shipped app and **re-implement its behavior** natively — you may not copy someone else's copyrighted code or assets, and the credit requirement still holds.
 
@@ -112,7 +112,7 @@ Works with **ECC**: `npx ecc-universal install --target opencode --profile openc
 ```
 Universal-Dev/
 ├── skills/universal-dev/SKILL.md   ← AI-agent skill (builder rules)
-├── tool/universal-build.ps1        ← native-only builder (no web target)
+├── tool/universal-build.ps1        ← native builder (web is built separately, never web-only)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
 ├── templates/starter/              ← neutral SAMPLE template (not a product)
 ├── docs/UNIVERSAL_BUILDER.md       ← full guide
