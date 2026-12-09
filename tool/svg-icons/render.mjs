@@ -284,6 +284,11 @@ for (const [rel, size] of Object.entries({
   track(p);
 }
 
+// Browser-extension icons (Chrome, Edge, Brave, Opera, Vivaldi, Firefox).
+for (const size of [16, 32, 48, 128]) {
+  await png(size, path.join(ROOT, 'extension/icons', `icon-${size}.png`));
+}
+
 // ── 2. adaptive-icon XML + manifest color ────────────────────────────────────
 {
   const anydpi = path.join(androidRes, 'mipmap-anydpi-v26');

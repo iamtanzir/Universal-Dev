@@ -42,6 +42,17 @@ jobs:
           cache: true
       - name: Install native toolchain
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build
+      - name: Check mandatory developer credit
+        shell: pwsh
+        run: pwsh -NoProfile -File tool/check-credit.ps1
+      - name: Build browser extensions (all browsers)
+        shell: pwsh
+        run: pwsh -NoProfile -File extension/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-uploads
+          path: dist/extension/*
+          if-no-files-found: error
       - name: Check for UTF-8 BOM
         run: |
           if git grep -lI -- $'\xEF\xBB\xBF' -- '*.json' '*.toml' '*.rs' '*.yml' '*.yaml' '*.xml' \

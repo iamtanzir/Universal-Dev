@@ -1,5 +1,9 @@
 # Universal Dev
 
+<p align="center">
+  <img src="branding/exports/store/readme-hero-1600x900.png" alt="Universal Dev" width="720">
+</p>
+
 **Universal Dev is not an app — it is a native app-builder toolchain.**
 
 From any single codebase (any Flutter project), produce **native installables for every operating system**:
@@ -115,8 +119,13 @@ Universal-Dev/
 ├── tool/universal-build.ps1        ← native builder (web is built separately, never web-only)
 ├── tool/universal-build-cc.sh      ← C/C++ core builder (cross targets + WASM)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
-├── samples/flutter-starter/              ← neutral Flutter SAMPLE (not a product)
-├── desktop/        ← Tauri 2.0 desktop shell (Capacitor config too)
+├── samples/flutter-starter/        ← neutral Flutter SAMPLE (not a product)
+├── desktop/                        ← the tool's Tauri 2.0 UI shell
+├── extension/                      ← browser extension (all browsers) + build.ps1
+├── branding/universal-dev.svg      ← single SVG master → 76 icons/banners
+├── CREDITS.json                    ← machine-readable credit
+├── docs/EXTENSIONS.md             ← browser matrix + Safari conversion
+├── docs/CREDIT.md                 ← how the credit is enforced
 ├── scripts/build-tauri.sh          ← per-OS Tauri bundles + named release assets
 ├── scripts/apple-keychain.sh       ← CI keychain import for Apple signing
 ├── docs/UNIVERSAL_BUILDER.md       ← toolchain guide

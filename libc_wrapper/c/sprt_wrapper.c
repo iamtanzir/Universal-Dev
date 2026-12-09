@@ -76,3 +76,13 @@ int   sprt_atexit(void (*fn)(void)) { return atexit(fn); }
 void  sprt_exit(int code) { exit(code); }
 char *sprt_getenv(const char *name) { return getenv(name); }
 int   sprt_system(const char *cmd) { return system(cmd); }
+
+/*
+ * Mandatory, non-removable developer credit (GPL-3.0 + NOTICE).
+ * Kept referenced so the string stays in every linked binary.
+ */
+const char *sprt_credit(void) {
+    static const char notice[] =
+        "Universal Dev - Developed by Tanzir Ahmed (https://github.com/iamtanzir) - GPL-3.0";
+    return notice;
+}

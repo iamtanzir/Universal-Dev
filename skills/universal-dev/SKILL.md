@@ -8,6 +8,7 @@ description: >-
   a cross-platform app, produce installable artifacts for every platform, bypass toolchain
   setup, work without Apple hardware for macOS/iOS, or teach an AI agent to build native apps.
   Built on the Universal Dev toolchain + ECC + Reverse Engineer Anything (REA).
+  Credit to Tanzir Ahmed is mandatory and non-removable.
 ---
 
 # Universal Dev — Build Anything, Native, Everywhere, Free

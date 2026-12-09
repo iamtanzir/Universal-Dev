@@ -220,6 +220,20 @@ jobs:
           path: build-wasm/
           if-no-files-found: warn
 
+  extension:
+    name: Browser extension (Chrome/Edge/Brave/Opera/Firefox/Safari source)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build extension packages
+        shell: pwsh
+        run: pwsh -NoProfile -File extension/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: dist/extension/*.zip
+          if-no-files-found: error
+
   cap-tauri-toolchain:
     name: Capacitor + Tauri 2.0 toolchain check
     runs-on: ubuntu-latest

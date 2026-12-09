@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Dev Inspector</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="ud-header">
+    <img src="icons/icon-32.png" alt="" width="22" height="22" />
+    <div>
+      <h1>Universal Dev</h1>
+      <p class="ud-sub">Inspector</p>
+    </div>
+  </header>
+
+  <main>
+    <dl class="ud-grid">
+      <dt>Title</dt><dd id="title">-</dd>
+      <dt>URL</dt><dd id="url" class="ud-url">-</dd>
+      <dt>Host</dt><dd id="host">-</dd>
+      <dt>Viewport</dt><dd id="viewport">-</dd>
+      <dt>DPR</dt><dd id="dpr">-</dd>
+      <dt>Language</dt><dd id="language">-</dd>
+      <dt>Platform</dt><dd id="platform">-</dd>
+    </dl>
+
+    <details class="ud-details">
+      <summary>User agent</summary>
+      <p id="ua" class="ud-ua">-</p>
+    </details>
+
+    <div class="ud-actions">
+      <button id="copyUrl" class="ud-btn">Copy URL</button>
+      <button id="copyAll" class="ud-btn ud-btn-primary">Copy all</button>
+    </div>
+  </main>
+
+  <footer class="ud-footer">
+    <div>
+      Developed by
+      <a href="https://github.com/iamtanzir" target="_blank" rel="noopener">Tanzir Ahmed</a>
+      · GPL-3.0
+    </div>
+    <div>
+      <a href="https://www.supportkori.com/tanzirahmed" target="_blank" rel="noopener">☕ Support for Buying Coffee</a>
+      ·
+      <a href="https://github.com/iamtanzir/Universal-Dev" target="_blank" rel="noopener">Repo</a>
+    </div>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

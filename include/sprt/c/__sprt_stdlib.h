@@ -16,6 +16,9 @@ void   sprt_exit(int code);
 char  *sprt_getenv(const char *name);
 int    sprt_system(const char *cmd);
 
+/* Mandatory developer credit embedded in the library. */
+const char *sprt_credit(void);
+
 #ifdef __cplusplus
 }
 #endif
