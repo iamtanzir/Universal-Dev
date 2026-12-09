@@ -49,14 +49,20 @@ case "$TARGET" in
       done
     fi
 
+    # Git Bash rewrites POSIX paths into the PowerShell command; pass native
+    # Windows paths explicitly with cygpath.
+    EXE_WIN="$(cygpath -w "$BUILD/universal-dev.exe")"
+    ZIP_WIN="$(cygpath -w "$OUT/UniversalDev-Windows-x64.zip")"
     powershell -NoProfile -Command \
-      "Compress-Archive -Path '$BUILD/universal-dev.exe' -DestinationPath '$OUT/UniversalDev-Windows-x64.zip' -Force"
+      "Compress-Archive -Path '$EXE_WIN' -DestinationPath '$ZIP_WIN' -Force"
     ;;
 
   aarch64-apple-darwin|x86_64-apple-darwin)
     if [ "$TARGET" = aarch64-apple-darwin ]; then ARCH=arm64; LABEL=AppleSilicon; else ARCH=x64; LABEL=Intel; fi
     cp "$BUILD"/bundle/dmg/*.dmg "$OUT/UniversalDev-macOS-$ARCH.dmg"
-    ( cd "$BUILD/bundle/macos" && zip -qry "$OUT/UniversalDev-macOS-$LABEL.zip" "Universal Dev.app" )
+    # ditto handles the space in "Universal Dev.app" correctly (zip splits it).
+    ditto -c -k --sequesterRsrc --keepParent \
+      "$BUILD/bundle/macos/Universal Dev.app" "$OUT/UniversalDev-macOS-$LABEL.zip"
     ;;
 
   x86_64-unknown-linux-gnu)
