@@ -1,4 +1,4 @@
-﻿# Universal Dev - native-only sandboxed app builder.
+# Universal Dev - native-only sandboxed app builder.
 #
 # Builds NATIVE installable artifacts for every OS from a project. NEVER builds
 # a web app / web-app output. There is intentionally no 'web' target and no

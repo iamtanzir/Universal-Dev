@@ -1,4 +1,4 @@
-﻿# Universal Dev
+# Universal Dev
 
 **Universal Dev is not an app — it is a native app-builder toolchain.**
 

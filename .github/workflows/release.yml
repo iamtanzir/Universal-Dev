@@ -42,6 +42,14 @@ jobs:
           cache: true
       - name: Install native toolchain
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build
+      - name: Check for UTF-8 BOM
+        run: |
+          if git grep -lI -- $'\xEF\xBB\xBF' -- '*.json' '*.toml' '*.rs' '*.yml' '*.yaml' '*.xml' \
+               '*.xcconfig' '*.c' '*.cpp' '*.h' '*.mm' '*.m' '*.dart' '*.md' '*.ps1' '*.sh' '*.kt' '*.kts'; then
+            echo "::error::UTF-8 BOM found - it breaks Xcode, Gradle and strict JSON parsers"
+            exit 1
+          fi
+          echo "No BOM found"
       - name: C/C++ core build and sample run
         run: |
           cmake -S . -B build-cpp -G Ninja -DSPRT_ENABLE_WINDOW=OFF

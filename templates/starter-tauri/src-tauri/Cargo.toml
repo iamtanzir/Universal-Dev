@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "universal-dev"
 version = "1.0.0"
 description = "Universal Dev - native app-builder toolchain"

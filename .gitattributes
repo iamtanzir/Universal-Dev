@@ -1,0 +1,21 @@
+# Normalize line endings; keep binaries untouched.
+* text=auto
+
+# Shell scripts must keep LF or they break on Linux runners.
+*.sh text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.apk binary
+*.aab binary
+*.dmg binary
+*.zip binary
+*.jar binary
+*.keystore binary
+*.jks binary
+*.p12 binary

@@ -1,4 +1,4 @@
-﻿#[tauri::command]
+#[tauri::command]
 fn platform() -> String {
     format!(
         "{} {}",
