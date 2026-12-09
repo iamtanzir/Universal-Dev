@@ -113,10 +113,18 @@ Works with **ECC**: `npx ecc-universal install --target opencode --profile openc
 Universal-Dev/
 ├── skills/universal-dev/SKILL.md   ← AI-agent skill (builder rules)
 ├── tool/universal-build.ps1        ← native builder (web is built separately, never web-only)
+├── tool/universal-build-cc.sh      ← C/C++ core builder (cross targets + WASM)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
-├── templates/starter/              ← neutral SAMPLE template (not a product)
-├── docs/UNIVERSAL_BUILDER.md       ← full guide
-└── .github/workflows/native.yml    ← native-only CI (sample proof build)
+├── templates/starter/              ← neutral Flutter SAMPLE (not a product)
+├── templates/starter-tauri/        ← Tauri 2.0 desktop shell (Capacitor config too)
+├── scripts/build-tauri.sh          ← per-OS Tauri bundles + named release assets
+├── scripts/apple-keychain.sh       ← CI keychain import for Apple signing
+├── docs/UNIVERSAL_BUILDER.md       ← toolchain guide
+├── docs/APPLE_SIGNING.md           ← codesigning.guide + fastlane
+├── docs/RELEASE.md                ← release pipeline + asset list
+└── .github/workflows/
+    ├── native.yml                 ← platform build matrix
+    └── release.yml                ← all-platform builds → Release
 ```
 
 ## Honest limits
