@@ -22,7 +22,7 @@ for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
   [ -n "${!v:-}" ] || unset "$v"
 done
 
-cd templates/starter-tauri
+cd desktop
 npm install --no-audit --no-fund
 
 case "$TARGET" in

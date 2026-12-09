@@ -220,7 +220,7 @@ function roundSvg(size) {
 }
 
 // ── 1. platform icons ────────────────────────────────────────────────────────
-const app = path.join(ROOT, 'templates/starter');
+const app = path.join(ROOT, 'samples/flutter-starter');
 const androidRes = path.join(app, 'android/app/src/main/res');
 const iosSet = path.join(app, 'ios/Runner/Assets.xcassets/AppIcon.appiconset');
 const macSet = path.join(app, 'macos/Runner/Assets.xcassets/AppIcon.appiconset');

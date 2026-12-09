@@ -1,7 +1,7 @@
 # Universal Dev — Universal App Builder Toolchain
 
 > **Universal Dev is NOT an app and NOT Digital Note.** It is a builder toolchain.
-> The repo's `templates/starter/` is a neutral SAMPLE used only to prove the toolchain.
+> The repo's `samples/flutter-starter/` is a neutral SAMPLE used only to prove the toolchain.
 > Never ship a notes app (or any specific app) as "Universal Dev".
 
 > **One codebase → every operating system, as NATIVE installable apps.**

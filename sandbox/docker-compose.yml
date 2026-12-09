@@ -6,14 +6,14 @@ name: universal-dev-sandbox
 # Usage:
 #   $env:PROJECT_DIR = "C:\path\to\your\flutter\project"
 #   docker compose -f sandbox/docker-compose.yml run --rm native-linux
-# Without PROJECT_DIR it builds the sample template in templates/starter.
+# Without PROJECT_DIR it builds the sample template in samples/flutter-starter.
 
 services:
   # Android (.apk/.aab) + Linux, in Linux sandbox
   native-linux:
     build: { context: ., dockerfile: Dockerfile }
     volumes:
-      - ${PROJECT_DIR:-./templates/starter}:/workspace/project
+      - ${PROJECT_DIR:-./samples/flutter-starter}:/workspace/project
       - ${PWD}/tool:/workspace/tool
       - ${PWD}/dist:/out
     working_dir: /workspace
@@ -24,7 +24,7 @@ services:
   native-windows:
     image: universal-dev-windows
     volumes:
-      - ${PROJECT_DIR:-./templates/starter}:C:/workspace/project
+      - ${PROJECT_DIR:-./samples/flutter-starter}:C:/workspace/project
       - ${PWD}/tool:C:/workspace/tool
       - ${PWD}/dist:C:/out
     command: ["powershell -NoProfile -File C:/workspace/tool/universal-build.ps1 -AppDir C:/workspace/project -Targets windows -OutDir C:/out"]
@@ -33,7 +33,7 @@ services:
   native-apple:
     image: macos-runner
     volumes:
-      - ${PROJECT_DIR:-./templates/starter}:/workspace/project
+      - ${PROJECT_DIR:-./samples/flutter-starter}:/workspace/project
       - ${PWD}/tool:/workspace/tool
       - ${PWD}/dist:/out
     command: ["pwsh -File tool/universal-build.ps1 -AppDir /workspace/project -Targets ios,macos -OutDir /out"]

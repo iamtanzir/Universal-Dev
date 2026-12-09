@@ -6,7 +6,7 @@ build/
 *.iml
 .flutter-plugins
 .flutter-plugins-dependencies
-!templates/starter/.gitignore
+!samples/flutter-starter/.gitignore
 
 # Android (any project / sample template)
 **/.gradle/

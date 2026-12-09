@@ -24,8 +24,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: "3.50.1"
-  APP_DIR: templates/starter
-  TAURI_DIR: templates/starter-tauri
+  APP_DIR: samples/flutter-starter
+  TAURI_DIR: desktop
 
 jobs:
   # ───────────────────────────── core ────────────────────────────────────────
@@ -219,7 +219,7 @@ jobs:
         run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: templates/starter-tauri/src-tauri
+          workspaces: desktop/src-tauri
           key: ${{ matrix.target }}
       - name: Install Linux prerequisites
         if: runner.os == 'Linux'
@@ -236,7 +236,7 @@ jobs:
           $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
           Remove-Item $pfx
-          $conf = 'templates/starter-tauri/src-tauri/tauri.conf.json'
+          $conf = 'desktop/src-tauri/tauri.conf.json'
           $json = Get-Content $conf -Raw | ConvertFrom-Json
           if (-not $json.bundle.windows) {
             $json.bundle | Add-Member -NotePropertyName windows -NotePropertyValue ([pscustomobject]@{}) -Force
@@ -262,11 +262,11 @@ jobs:
           fi
           if [ "${{ matrix.target }}" = "universal-apple-darwin" ]; then
             # Test once on the host architecture; the two release builds are the real check.
-            cargo test --manifest-path templates/starter-tauri/src-tauri/Cargo.toml --target aarch64-apple-darwin --lib
+            cargo test --manifest-path desktop/src-tauri/Cargo.toml --target aarch64-apple-darwin --lib
             bash scripts/build-tauri.sh aarch64-apple-darwin
             bash scripts/build-tauri.sh x86_64-apple-darwin
           else
-            cargo test --manifest-path templates/starter-tauri/src-tauri/Cargo.toml --target '${{ matrix.target }}' --lib
+            cargo test --manifest-path desktop/src-tauri/Cargo.toml --target '${{ matrix.target }}' --lib
             bash scripts/build-tauri.sh '${{ matrix.target }}'
           fi
       - name: Verify Windows signatures
@@ -287,7 +287,7 @@ jobs:
         run: |
           set -euo pipefail
           for T in aarch64-apple-darwin x86_64-apple-darwin; do
-            APP="templates/starter-tauri/src-tauri/target/$T/release/bundle/macos/Universal Dev.app"
+            APP="desktop/src-tauri/target/$T/release/bundle/macos/Universal Dev.app"
             test -d "$APP" || { echo "::error::missing $APP"; exit 1; }
             test -x "$APP/Contents/MacOS/universal-dev"
             if [ "$HAS_CERT" = true ]; then

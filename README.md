@@ -24,7 +24,7 @@ From any single codebase (any Flutter project), produce **native installables fo
 - ❌ **This is not a notes app.** A notes app was mistakenly shipped as the product in an earlier version; that has been removed.
 - ✅ **Web output is included too** (latest instruction): native **and** web builds, **never web-only**. Native artifacts are always still produced.
 - ✅ **It is a factory / toolchain:** input any project or idea → plan + implement (e.g. with ECC) → build inside a sandbox with toolchain bypass → native artifacts for every OS.
-- ✅ `templates/starter/` is only a neutral **sample** used to prove the toolchain works — it is not a product.
+- ✅ `samples/flutter-starter/` is only a neutral **sample** used to prove the toolchain works — it is not a product.
 
 ## How it works
 
@@ -46,7 +46,7 @@ pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\your-flutter-project -Tar
 pwsh -File tool\universal-build.ps1 -Targets android
 ```
 
-If `-AppDir` is omitted, `templates/starter/` (sample) is built. Artifact names come from the project's `pubspec.yaml` `name`. All artifacts land in `dist/`.
+If `-AppDir` is omitted, `samples/flutter-starter/` (sample) is built. Artifact names come from the project's `pubspec.yaml` `name`. All artifacts land in `dist/`.
 
 ## C/C++ native core (optional lower layer)
 
@@ -115,8 +115,8 @@ Universal-Dev/
 ├── tool/universal-build.ps1        ← native builder (web is built separately, never web-only)
 ├── tool/universal-build-cc.sh      ← C/C++ core builder (cross targets + WASM)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
-├── templates/starter/              ← neutral Flutter SAMPLE (not a product)
-├── templates/starter-tauri/        ← Tauri 2.0 desktop shell (Capacitor config too)
+├── samples/flutter-starter/              ← neutral Flutter SAMPLE (not a product)
+├── desktop/        ← Tauri 2.0 desktop shell (Capacitor config too)
 ├── scripts/build-tauri.sh          ← per-OS Tauri bundles + named release assets
 ├── scripts/apple-keychain.sh       ← CI keychain import for Apple signing
 ├── docs/UNIVERSAL_BUILDER.md       ← toolchain guide

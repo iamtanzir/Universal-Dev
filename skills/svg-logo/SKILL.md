@@ -54,4 +54,4 @@ node render.mjs          # renders branding/universal-dev.svg everywhere
 - Open the SVG at 16 px and 1024 px: strokes must remain legible at 16 px.
 - Verify `.ico` and `.icns` load (Windows Explorer / macOS Finder).
 - Rebuild the Tauri icons after the master changes:
-  `cd templates/starter-tauri && npm run icon`.
+  `cd desktop && npm run icon`.

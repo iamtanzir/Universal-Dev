@@ -9,7 +9,7 @@
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
-    "icon": "tauri icon ../starter/assets/icon/app_icon.png"
+    "icon": "tauri icon ../samples/flutter-starter/assets/icon/app_icon.png"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

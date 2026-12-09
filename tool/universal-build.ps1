@@ -19,11 +19,11 @@
 #
 # Usage:
 #   pwsh -File tool\universal-build.ps1 -AppDir C:\path\to\project -Targets all
-#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter-tauri -Engine capacitor-tauri -Targets all
-#   pwsh -File tool\universal-build.ps1 -AppDir templates\starter -Engine flutter -Targets android
+#   pwsh -File tool\universal-build.ps1 -AppDir desktop -Engine capacitor-tauri -Targets all
+#   pwsh -File tool\universal-build.ps1 -AppDir samples\flutter-starter -Engine flutter -Targets android
 
 param(
-    [string]$AppDir = (Join-Path $PSScriptRoot '..\templates\starter'),
+    [string]$AppDir = (Join-Path $PSScriptRoot '..\samples\flutter-starter'),
     [ValidateSet('all','android','ios','macos','windows','linux')]
     [string[]]$Targets = @('all'),
     [ValidateSet('capacitor-tauri','flutter')]

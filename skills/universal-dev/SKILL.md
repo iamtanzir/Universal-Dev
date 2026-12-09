@@ -13,7 +13,7 @@ description: >-
 # Universal Dev — Build Anything, Native, Everywhere, Free
 
 > **Universal Dev is NOT an app and NOT Digital Note.** It is a builder toolchain.
-> The repo's `templates/starter/` is a neutral SAMPLE used only to prove the toolchain.
+> The repo's `samples/flutter-starter/` is a neutral SAMPLE used only to prove the toolchain.
 > Never ship a notes app (or any specific app) as "Universal Dev".
 
 ## The one rule you must remember
@@ -76,7 +76,7 @@ Apple tooling *somewhere* — the sandbox macOS runner provides it, so the user 
 
 1. Confirm what to build. Ask only if genuinely ambiguous. Reaffirm: native + web, never web-only.
 2. Choose the stack from the table above (Flutter by default for GUI). Scaffold the user's
-   own project (or copy `templates/starter/` as a starting point and replace `lib/`).
+   own project (or copy `samples/flutter-starter/` as a starting point and replace `lib/`).
 3. Put shared logic in your project's `lib/`. Add a web target too, but never web-only.
 4. Build inside the sandbox: `pwsh -File tool/universal-build.ps1 -AppDir <project> -Targets all`.
 5. Emit artifacts into `dist/`. Always report which artifacts were produced and which were skipped.

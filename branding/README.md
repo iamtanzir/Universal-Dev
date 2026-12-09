@@ -51,6 +51,6 @@ The script also writes every platform icon:
 | macOS | 16–1024 + `app_icon.icns` |
 | Windows | `app_icon.ico` (16–256) |
 | Web | favicon, 192/512, maskable 192/512 |
-| Flutter / Tauri | 1024 master `app_icon.png`, then `npm run icon` in `templates/starter-tauri` |
+| Flutter / Tauri | 1024 master `app_icon.png`, then `npm run icon` in `desktop` |
 
 No upscaling: each raster is rendered from the SVG at its exact size.
