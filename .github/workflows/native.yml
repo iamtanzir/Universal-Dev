@@ -31,8 +31,15 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
       - run: flutter test
         working-directory: ${{ env.APP_DIR }}
-      - run: flutter build apk --release
+      - name: Build APK (retry on transient Gradle network errors)
         working-directory: ${{ env.APP_DIR }}
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --release && break
+            echo "apk build attempt $attempt failed (transient Gradle network?); retrying in 20s"
+            sleep 20
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
       - run: flutter build appbundle --release
         working-directory: ${{ env.APP_DIR }}
       - uses: actions/upload-artifact@v4

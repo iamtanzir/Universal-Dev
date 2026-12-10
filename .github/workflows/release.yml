@@ -128,7 +128,12 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: |
           flutter pub get
-          flutter build apk --release
+          for attempt in 1 2 3; do
+            flutter build apk --release && break
+            echo "apk build attempt $attempt failed (transient Gradle network?); retrying in 20s"
+            sleep 20
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
           flutter build appbundle --release
       - name: Collect
         run: |
