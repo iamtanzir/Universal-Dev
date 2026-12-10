@@ -32,7 +32,22 @@ case "$TARGET" in
   *)                  BUNDLES=() ;;
 esac
 
-npx tauri build --target "$TARGET" "${BUNDLES[@]}"
+# linuxdeploy's AppImage needs this where FUSE is unavailable.
+export APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}"
+
+# Retry: bundle tooling downloads (NSIS, linuxdeploy, AppRun) intermittently
+# fail with HTTP 504 / download errors on GitHub runners.
+for attempt in 1 2 3; do
+  if npx tauri build --target "$TARGET" "${BUNDLES[@]}"; then
+    break
+  fi
+  echo "tauri build attempt $attempt failed (transient download?); retrying in 20s"
+  sleep 20
+  if [ "$attempt" = 3 ]; then
+    echo "tauri build failed after 3 attempts" >&2
+    exit 1
+  fi
+done
 
 BUILD="$PWD/src-tauri/target/$TARGET/release"
 
