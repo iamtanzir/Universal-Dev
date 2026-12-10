@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "desktop/www/index.html"
+        ],
+        "createdAt": "2026-12-10T15:02:59.613Z",
+        "reason": "Intentional brand indigo/violet mark - see DESIGN.md One Voice Rule"
+      }
+    ]
+  }
+}

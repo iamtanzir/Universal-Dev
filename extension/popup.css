@@ -2,7 +2,7 @@
   --bg: #ffffff;
   --bg-alt: #f5f6fa;
   --fg: #16181d;
-  --muted: #6b7280;
+  --muted: #5b6472;
   --border: #e3e6ee;
   --primary: #4f46e5;
   --primary-fg: #ffffff;
@@ -23,7 +23,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Bengali", Roboto, sans-serif;
   font-size: 13px;
 }
 .ud-header {
@@ -33,22 +33,22 @@ body {
   background: var(--bg-alt);
 }
 .ud-header h1 { margin: 0; font-size: 13.5px; }
-.ud-sub { margin: 0; font-size: 10.5px; color: var(--muted); }
-main { padding: 12px; }
+.ud-sub { margin: 0; font-size: 11px; color: var(--muted); }
+main { padding: 14px 12px 16px; }
 .ud-grid {
   display: grid; grid-template-columns: 76px 1fr;
-  gap: 6px 10px; margin: 0 0 10px;
+  gap: 6px 10px; margin: 0 0 12px;
 }
 .ud-grid dt { color: var(--muted); font-size: 11.5px; }
 .ud-grid dd { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
 .ud-url { color: var(--primary); }
-.ud-details { border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; margin-bottom: 10px; }
+.ud-details { border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; margin-bottom: 12px; }
 .ud-details summary { cursor: pointer; font-size: 11.5px; color: var(--muted); }
-.ud-ua { margin: 6px 0 0; font-size: 10.5px; overflow-wrap: anywhere; color: var(--muted); }
-.ud-actions { display: flex; gap: 7px; }
+.ud-ua { margin: 6px 0 0; font-size: 11px; overflow-wrap: anywhere; color: var(--muted); }
+.ud-actions { display: flex; gap: 10px; }
 .ud-btn {
   flex: 1; font: inherit; font-weight: 600; font-size: 12px; cursor: pointer;
-  padding: 8px 10px; border-radius: 9px;
+  padding: 9px 12px; border-radius: 9px;
   border: 1px solid var(--border); background: var(--bg); color: var(--fg);
 }
 .ud-btn:hover { border-color: var(--primary); color: var(--primary); }
@@ -56,10 +56,13 @@ main { padding: 12px; }
 .ud-btn-primary:hover { color: var(--primary-fg); filter: brightness(1.08); }
 .ud-footer {
   border-top: 1px solid var(--border);
-  padding: 8px 12px 10px;
+  padding: 10px 12px 12px;
   background: var(--bg-alt);
-  font-size: 10.5px; color: var(--muted);
+  font-size: 11px; color: var(--muted);
   display: flex; flex-direction: column; gap: 3px;
 }
 .ud-footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
 .ud-footer a:hover { text-decoration: underline; }
+::selection { background: var(--primary); color: var(--primary-fg); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }

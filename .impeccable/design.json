@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T00:00:00Z",
+  "title": "Design System: Universal Dev",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Indigo Primary",
+        "canonical": "#4f46e5",
+        "tonalRamp": ["#1e1b4b", "#312e81", "#3730a3", "#4338ca", "#4f46e5", "#6366f1", "#818cf8", "#c7d2fe"]
+      },
+      "primary-light": {
+        "role": "primary",
+        "displayName": "Indigo Light",
+        "canonical": "#6366f1",
+        "tonalRamp": ["#312e81", "#3730a3", "#4338ca", "#4f46e5", "#6366f1", "#818cf8", "#a5b4fc", "#e0e7ff"]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#e5e7eb", "#e3e6ee", "#f5f6fa", "#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff"]
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#16181d",
+        "tonalRamp": ["#16181d", "#1f232b", "#2a2f3a", "#3f4654", "#6b7280", "#9aa3b2", "#c3c9d4", "#e3e6ee"]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "#10b981",
+        "tonalRamp": ["#064e3b", "#065f46", "#047857", "#059669", "#10b981", "#34d399", "#6ee7b7", "#d1fae5"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Desktop shell title only." },
+      "title": { "displayName": "Title", "purpose": "Popup and panel headers." },
+      "body": { "displayName": "Body", "purpose": "Default text at 13px / 1.5." },
+      "meta": { "displayName": "Meta", "purpose": "Dense data values at 12px / 1.45." },
+      "label": { "displayName": "Label", "purpose": "Buttons, meta rows, footers." }
+    },
+    "shadows": [
+      { "name": "none", "value": "none", "purpose": "Product UI is flat by default; depth is tonal. Banner glass is documented in DESIGN.md prose, not a UI shadow." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "150ms ease", "purpose": "Button hover/focus transitions (filter brightness on primary)." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action on a surface.",
+      "html": "<button class=\"ds-btn-primary\">Copy all</button>",
+      "css": ".ds-btn-primary { background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5; border-radius: 9px; padding: 9px 12px; font: 600 12px system-ui, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: #6366f1; } .ds-btn-primary:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action with hairline border.",
+      "html": "<button class=\"ds-btn-ghost\">Copy URL</button>",
+      "css": ".ds-btn-ghost { background: #ffffff; color: #16181d; border: 1px solid #e3e6ee; border-radius: 9px; padding: 7px 14px; font: 600 12.5px system-ui, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { border-color: #4f46e5; color: #4f46e5; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Mist surface, hairline border, no shadow.",
+      "html": "<div class=\"ds-card\"><p>Card content</p></div>",
+      "css": ".ds-card { background: #f5f6fa; border: 1px solid #e3e6ee; border-radius: 14px; padding: 16px; font: 400 13px system-ui, sans-serif; color: #16181d; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill status label; never interactive.",
+      "html": "<span class=\"ds-badge\">running natively</span>",
+      "css": ".ds-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #d1fae5; color: #065f46; font: 700 11px system-ui, sans-serif; }"
+    },
+    {
+      "name": "Header Band",
+      "kind": "nav",
+      "refersTo": "button-ghost",
+      "description": "Mist band with hairline bottom border; mark + title + muted subtitle.",
+      "html": "<header class=\"ds-header\"><div class=\"ds-mark\">&lt;U/&gt;</div><div><strong>Universal Dev</strong><span>Inspector</span></div></header>",
+      "css": ".ds-header { display: flex; align-items: center; gap: 9px; padding: 10px 12px; background: #f5f6fa; border-bottom: 1px solid #e3e6ee; font-family: system-ui, sans-serif; color: #16181d; } .ds-header strong { display: block; font-size: 13.5px; } .ds-header span { font-size: 10.5px; color: #6b7280; } .ds-mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg,#4f46e5,#7c3aed); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 11px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Indigo Workbench",
+    "overview": "Universal Dev's surfaces are small, dense, professional tools: a Tauri desktop shell, a browser-extension popup, and generated banners. The aesthetic is a calm indigo workbench - white and near-black surfaces, one confident indigo accent, hairline borders instead of shadows, and the gradient <U/> mark as the single brand gesture. The system preferring restraint is deliberate: these are Operate surfaces where crews scan and act.",
+    "keyCharacteristics": [
+      "One indigo primary, used sparingly; everything else is neutral",
+      "System font stack with Bengali shaping support; no webfonts",
+      "Flat by default: hairline borders and tonal layering, no drop shadows in UI chrome",
+      "Dark mode follows the OS (prefers-color-scheme), same tokens, flipped values",
+      "The gradient squircle mark is the only expressive element"
+    ],
+    "rules": [
+      { "name": "The One Voice Rule", "body": "Indigo is the only saturated color in product UI. If a screen needs a second accent, it is wrong - fix the hierarchy instead.", "section": "colors" },
+      { "name": "The Gradient Stays in the Mark Rule", "body": "The violet-to-magenta gradient and glow orbs belong to the logo and banners. Product chrome stays flat neutral + indigo.", "section": "colors" },
+      { "name": "The No Webfont Rule", "body": "Never add a webfont. The system stack is the design system.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Surfaces are flat at rest. If a screen feels flat, add hierarchy (spacing, weight, hairline), not shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use indigo as the single accent; reach for neutrals first.",
+      "Do keep the system font stack; include Noto Sans Bengali wherever Bengali text can render.",
+      "Do follow prefers-color-scheme with the paired dark tokens.",
+      "Do keep the <U/> mark and gradient confined to the logo and banners."
+    ],
+    "donts": [
+      "Don't add a second saturated UI color, a webfont, or a drop shadow to product chrome.",
+      "Don't nest cards inside cards or put gray text on colored backgrounds.",
+      "Don't use the banner mesh/orbs/glass inside app UI.",
+      "Don't remove or alter the developer credit in any surface (see NOTICE)."
+    ]
+  }
+}

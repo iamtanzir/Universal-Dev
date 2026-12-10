@@ -115,10 +115,6 @@ function background(w, h, rx = 0) {
       <stop offset="0.45" stop-color="#7C3AED"/>
       <stop offset="1" stop-color="#C026D3"/>
     </linearGradient>
-    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#DBEAFE"/>
-    </linearGradient>
     <radialGradient id="orbA">
       <stop offset="0" stop-color="#22D3EE" stop-opacity="0.50"/>
       <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
@@ -243,7 +239,7 @@ function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every plat
       let y = h / 2 - blockH / 2 + size * 0.85;
       parts.push('<g text-anchor="start">');
       lines.forEach((line, i) => {
-        parts.push(`<text x="${textLeft}" y="${Math.round(y + i * lineH)}" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="url(#txt)">${escapeXml(line)}</text>`);
+        parts.push(`<text x="${textLeft}" y="${Math.round(y + i * lineH)}" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
       });
       let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.6 + tagSize;
       tagLines.forEach((line, i) => {
@@ -286,7 +282,7 @@ function bannerSvg(w, h, { title = 'Universal Dev', tagline = 'Free - Every plat
     if (withText) {
       let y = startY + markH + textGap + size * 0.85;
       lines.forEach((line, i) => {
-        parts.push(`<text x="${w / 2}" y="${Math.round(y + i * lineH)}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="url(#txt)">${escapeXml(line)}</text>`);
+        parts.push(`<text x="${w / 2}" y="${Math.round(y + i * lineH)}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">${escapeXml(line)}</text>`);
       });
       let ty = y + Math.max(0, lines.length - 1) * lineH + size * 0.7 + tagSize;
       tagLines.forEach((line, i) => {

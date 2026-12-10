@@ -45,6 +45,8 @@ jobs:
       - name: Check mandatory developer credit
         shell: pwsh
         run: pwsh -NoProfile -File tool/check-credit.ps1
+      - name: Impeccable design detector
+        run: npx --yes impeccable detect desktop/www/index.html extension/popup.html extension/popup.css
       - name: Build browser extensions (all browsers)
         shell: pwsh
         run: pwsh -NoProfile -File extension/build.ps1
