@@ -107,6 +107,13 @@ JADX-ই ভরসা করুন। dex2jar-এর বদলে `jadx` বা 
 java -jar cfr.jar app.jar --outputdir out_cfr
 ```
 
+## পদ্ধতি ৪ — অনলাইন: decompiler.com (ইনস্টল ছাড়া, দ্রুত এক নজর)
+
+`https://www.decompiler.com/`-এ JAR/APK/DEX/class আপলোড করলেই ব্রাউজারে Java
+সোর্স দেখায় — ছোট ফাইল বা শেয়ার করার জন্য সুবিধাজনক। তবে **ফাইল তৃতীয় পক্ষের
+সার্ভারে যায়**, তাই proprietary/secret-containing ফাইল কখনো আপলোড করবেন না।
+APK-এর res/manifest/native `.so` এখানে আসে না। বিস্তারিত: `decompiler-com` স্কিল।
+
 ## ধাপে ধাপে চেকলিস্ট
 
 1. `file target.apk` / সাইজ দেখুন — সত্যিই ZIP কিনা, split APK কিনা।
