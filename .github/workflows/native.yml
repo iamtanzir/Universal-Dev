@@ -106,30 +106,11 @@ jobs:
           path: universal-linux-x64.tar.gz
           if-no-files-found: error
 
-  flutter-ios:
-    name: iOS (.ipa) - sandboxed macOS runner
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - run: flutter pub get
-        working-directory: ${{ env.APP_DIR }}
-      - name: Build unsigned IPA
-        working-directory: ${{ env.APP_DIR }}
-        run: |
-          flutter build ios --release --no-codesign
-          mkdir -p Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry universal-ios-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: samples/flutter-starter/universal-ios-unsigned.ipa
-          if-no-files-found: warn
+  # NOTE: no flutter-ios job here. release.yml already builds the iOS IPA on
+  # the same push; duplicating it pushed concurrent macOS jobs past the
+  # scarce runner pool (queued jobs got cancelled: "not acquired by runner").
+  # Peak macOS jobs per push is now 3: this workflow's macOS DMG job plus
+  # release.yml's iOS job and Tauri desktop macOS job.
 
   flutter-macos:
     name: macOS (.dmg) - sandboxed macOS runner
@@ -274,11 +255,11 @@ jobs:
       - flutter-android
       - flutter-windows
       - flutter-linux
-      - flutter-ios
       - flutter-macos
       - flutter-web
       - c-cpp-native
       - c-cpp-wasm
+      - extension
       - cap-tauri-toolchain
     runs-on: ubuntu-latest
     steps:
