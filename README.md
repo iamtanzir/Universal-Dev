@@ -109,6 +109,8 @@ Rust/Go additionally for a CLI/core binary.
 
 Drop `skills/universal-dev/SKILL.md` into any harness (ECC / OpenCode / Claude / Codex / Cursor). It teaches the agent: **build anything, native + web (not web-only), every OS, toolchain bypass, sandbox, no Apple-OS-on-your-machine, 100% free.**
 
+Also included: `skills/apk-decompilation/SKILL.md` — decompile an APK into readable Java/Smali (JADX, Apktool, dex2jar + JD-GUI), unpack hardened/packed builds, read manifest/permissions/resources and troubleshoot failed decompiles. For analysis of your own or authorized apps only.
+
 Works with **ECC**: `npx ecc-universal install --target opencode --profile opencode`. **REA** (`reverse-engineer-anything`) lets you analyze a shipped app and **re-implement its behavior** natively — you may not copy someone else's copyrighted code or assets, and the credit requirement still holds.
 
 ## Repository layout
@@ -116,6 +118,7 @@ Works with **ECC**: `npx ecc-universal install --target opencode --profile openc
 ```
 Universal-Dev/
 ├── skills/universal-dev/SKILL.md   ← AI-agent skill (builder rules)
+├── skills/apk-decompilation/SKILL.md ← APK decompile/reverse-engineering skill
 ├── tool/universal-build.ps1        ← native builder (web is built separately, never web-only)
 ├── tool/universal-build-cc.sh      ← C/C++ core builder (cross targets + WASM)
 ├── sandbox/                        ← Docker + compose (toolchain bypass)
