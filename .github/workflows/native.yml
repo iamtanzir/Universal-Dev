@@ -188,7 +188,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # No macos-latest here: macOS runners are the scarce pool, and both
+        # workflows already run macOS jobs (Flutter iOS/DMG + Tauri desktop).
+        # The C/C++ core on macOS is covered by the desktop macOS job in
+        # release.yml. Keeping peak concurrent macOS jobs low avoids
+        # "not acquired by runner" cancellations.
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
