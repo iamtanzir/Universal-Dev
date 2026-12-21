@@ -45,11 +45,24 @@ Rejected: chat-only memory; commit-hash artifact names.
 
 ## 2026-12-21 - Re-point v2.0.0 tag (supersedes nothing; clarifies)
 
-Decision: the v2.0.0 tag created at 317ac79 will be deleted and re-created on the
+Decision: the v2.0.0 tag created at 317ac79 was deleted and re-created on the
 verified commit, because its release run #19 failed and NO v2.0.0 release was
 ever published. Re-pointing an unpublished tag is allowed; a published version is
 never overwritten.
 Why: the first tagged commit predates VERSION and versioned artifact names.
 Rejected: publishing v2.0.0 from the old tag (wrong asset names); bumping to
 v2.0.1 for no release-worthy change.
+Outcome: v2.0.0 published from tag run #22 (all 7 jobs success).
+
+## 2026-12-21 - Link review rule (standing)
+
+Decision: whenever the owner sends a link or URL, fetch and read it, extract
+what it actually offers (features, license, limits, pricing), and reply with a
+short adopt/optional/reject table for what can be added FOR FREE to this system.
+Unverified third-party code is never integrated as core; if the owner says keep
+it, it is recorded here and wired only after verification.
+Why: owner's standing instruction; avoids silent fetching or vague summaries.
+Rejected: acknowledging links without review; storing third-party product URLs
+in the repo; copying code/assets/branding (patterns only).
+Reference: repo AGENTS.md.
 
