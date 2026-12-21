@@ -69,6 +69,13 @@ jobs:
           cmake --build build-cpp -j 4
           APP_EXE="$(find build-cpp -name app -type f | head -n 1)"
           "$APP_EXE"
+      - name: C/C++ unit tests (CTest)
+        run: ctest --test-dir build-cpp --output-on-failure
+      - name: SVG pipeline checks
+        run: |
+          cd tool/svg-icons
+          npm install --no-audit --no-fund
+          npm test
       - name: Flutter analyze and test
         working-directory: ${{ env.APP_DIR }}
         run: |
@@ -291,7 +298,7 @@ jobs:
         if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != ''
         shell: pwsh
         run: |
-          foreach ($f in 'release/native-desktop/UniversalDev-Setup.exe', 'release/native-desktop/UniversalDev-Portable.exe') {
+          foreach ($f in (Get-ChildItem 'release/native-desktop' -Filter 'UniversalDev-*-v*.exe' | ForEach-Object FullName)) {
             $sig = Get-AuthenticodeSignature $f
             Write-Host "$f : $($sig.Status) $($sig.SignerCertificate.Subject)"
             if ($sig.Status -ne 'Valid') { throw "Signature not valid: $f" }

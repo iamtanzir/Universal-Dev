@@ -1,1 +1,13 @@
-{"name":"universal-dev-svg-icons","private":true,"version":"1.0.0","type":"module","dependencies":{"sharp":"^0.34.0"}}
+{
+  "name": "universal-dev-svg-icons",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}

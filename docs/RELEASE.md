@@ -27,10 +27,10 @@ core ──┬── android ──┐
 - **ios** (macOS): signed `.ipa` + `.xcarchive.zip` when the iOS secrets exist,
   otherwise an unsigned `.ipa`.
 - **desktop** (matrix): Tauri 2.0 builds.
-  - Windows: `UniversalDev-Setup.exe`, `UniversalDev-Portable.exe`, `UniversalDev-Windows-x64.zip`
+  - Windows: `UniversalDev-Setup-v<version>.exe`, `UniversalDev-Portable-v<version>.exe`, `UniversalDev-Windows-x64-v<version>.zip`
   - macOS: both architectures in **one** job (two sequential builds) →
-    `UniversalDev-macOS-arm64.dmg`, `UniversalDev-macOS-x64.dmg` (+ `.zip`)
-  - Linux: `UniversalDev-Linux-x86_64.AppImage`, `.deb`, `.tar.gz`
+    `UniversalDev-macOS-arm64-v<version>.dmg`, `UniversalDev-macOS-x64-v<version>.dmg` (+ `.zip`)
+  - Linux: `UniversalDev-Linux-x86_64-v<version>.AppImage`, `.deb`, `.tar.gz`
 - **publish** (ubuntu): flattens artifacts, writes `SHA256SUMS.txt`, builds
   `UniversalDev-All-Platform-Builds.zip`, uploads it, and creates the Release.
 
@@ -41,16 +41,16 @@ UniversalDev-Android.apk
 UniversalDev-Android.aab
 UniversalDev-iOS.ipa | UniversalDev-iOS-unsigned.ipa
 UniversalDev-iOS.xcarchive.zip
-UniversalDev-Setup.exe
-UniversalDev-Portable.exe
-UniversalDev-Windows-x64.zip
-UniversalDev-macOS-arm64.dmg
-UniversalDev-macOS-x64.dmg
-UniversalDev-macOS-AppleSilicon.zip
-UniversalDev-macOS-Intel.zip
-UniversalDev-Linux-x86_64.AppImage
-UniversalDev-Linux-amd64.deb
-UniversalDev-Linux-x64.tar.gz
+UniversalDev-Setup-v<version>.exe
+UniversalDev-Portable-v<version>.exe
+UniversalDev-Windows-x64-v<version>.zip
+UniversalDev-macOS-arm64-v<version>.dmg
+UniversalDev-macOS-x64-v<version>.dmg
+UniversalDev-macOS-AppleSilicon-v<version>.zip
+UniversalDev-macOS-Intel-v<version>.zip
+UniversalDev-Linux-x86_64-v<version>.AppImage
+UniversalDev-Linux-amd64-v<version>.deb
+UniversalDev-Linux-x64-v<version>.tar.gz
 UniversalDev-Web.zip
 UniversalDev-Source.zip
 SHA256SUMS.txt

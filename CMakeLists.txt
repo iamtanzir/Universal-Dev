@@ -112,6 +112,12 @@ endif()
 add_executable(app examples/c/main.c)
 target_link_libraries(app PRIVATE sprt)
 
+# ─────────────────────────────── unit tests ─────────────────────────────────
+enable_testing()
+add_executable(sprt_test tests/c/sprt_test.c)
+target_link_libraries(sprt_test PRIVATE sprt)
+add_test(NAME sprt_test COMMAND sprt_test)
+
 # ─────────────────────── optional adapters (default OFF) ─────────────────────
 # Never core. Never claimed. Enable only after verifying purpose/API/license.
 if(SPRT_ENABLE_OPTIONAL_NUB)

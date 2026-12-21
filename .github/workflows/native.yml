@@ -185,6 +185,8 @@ jobs:
         run: cmake -S . -B build-cpp -DSPRT_ENABLE_WINDOW=OFF
       - name: Build
         run: cmake --build build-cpp --config Release -j 4
+      - name: Unit tests (CTest)
+        run: ctest --test-dir build-cpp -C Release --output-on-failure
       - name: Run sample
         shell: bash
         run: |

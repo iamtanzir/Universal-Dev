@@ -1,0 +1,44 @@
+# Decisions
+
+Append-only. New entries supersede old ones; never rewrite history.
+
+## 2026-12-10 - License: GPL-3.0 with mandatory attribution
+
+Decision: GPL-3.0 (canonical text in LICENSE) plus a non-removable credit
+"Developed by Tanzir Ahmed (https://github.com/iamtanzir)" in NOTICE.
+Why: owner's instruction; GitHub detects `gpl-3.0`.
+Rejected: MIT (owner chose GPLv3; pure MIT would not make credit mandatory).
+
+## 2026-12-10 - Engines: Capacitor (mobile) + Tauri 2.0 (PC), Flutter fallback
+
+Decision: inbuilt Capacitor (mobile) + Tauri 2.0 (PC); Flutter verified fallback;
+optional C/C++ `sprt` core.
+Why: owner's choice; all produce native artifacts.
+Rejected: web-only output (owner rule), Tauri-as-web-app framing.
+
+## 2026-12-10 - Output policy: native + web, never web-only
+
+Decision: web output is included but native artifacts are always produced.
+Why: owner reversed the earlier no-web rule while keeping native output.
+Rejected: web-only, native-only.
+
+## 2026-12-10 - SVG-first branding
+
+Decision: one structured SVG master (branding/universal-dev.svg) generates every
+icon/banner at exact size via tool/svg-icons/render.mjs.
+Why: deterministic, no upscaling, single source.
+Rejected: per-platform hand-drawn icons.
+
+## 2026-12-10 - Impeccable design workflow
+
+Decision: project-scoped Impeccable install, PRODUCT.md + DESIGN.md, detector as a
+CI gate.
+Why: mechanical slop/quality gate and a documented design system.
+Rejected: ad-hoc UI reviews.
+
+## 2026-12-21 - Agent Space + Agent Harness discipline adopted
+
+Decision: maintain `.agent-space/` (STATE, ARTIFACTS, DECISIONS, HANDOFF) and a
+`VERSION` file; every claim points to evidence; artifacts are versioned.
+Why: durable memory across sessions and mechanically checkable "done".
+Rejected: chat-only memory; commit-hash artifact names.

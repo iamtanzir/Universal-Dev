@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 TARGET="${1:?usage: build-tauri.sh <rust-target>}"
 OUT="$ROOT/release/native-desktop"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || echo 0.0.0)"
 mkdir -p "$OUT"
 
 # Tauri signs/notarizes macOS builds only when these are set; empty values
@@ -53,12 +54,12 @@ BUILD="$PWD/src-tauri/target/$TARGET/release"
 
 case "$TARGET" in
   x86_64-pc-windows-msvc)
-    cp "$BUILD"/bundle/nsis/*.exe "$OUT/UniversalDev-Setup.exe"
-    cp "$BUILD/universal-dev.exe" "$OUT/UniversalDev-Portable.exe"
+    cp "$BUILD"/bundle/nsis/*.exe "$OUT/UniversalDev-Setup-v$VERSION.exe"
+    cp "$BUILD/universal-dev.exe" "$OUT/UniversalDev-Portable-v$VERSION.exe"
 
     if [ -n "${WINDOWS_CERT_THUMBPRINT:-}" ]; then
       SIGNTOOL="$(ls "/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/signtool.exe | sort -V | tail -n1)"
-      for exe in "$OUT/UniversalDev-Portable.exe" "$OUT/UniversalDev-Setup.exe"; do
+      for exe in "$OUT/UniversalDev-Portable-v$VERSION.exe" "$OUT/UniversalDev-Setup-v$VERSION.exe"; do
         "$SIGNTOOL" sign //sha1 "$WINDOWS_CERT_THUMBPRINT" //fd sha256 \
           //tr http://timestamp.digicert.com //td sha256 "$exe"
       done
@@ -67,23 +68,23 @@ case "$TARGET" in
     # Git Bash rewrites POSIX paths into the PowerShell command; pass native
     # Windows paths explicitly with cygpath.
     EXE_WIN="$(cygpath -w "$BUILD/universal-dev.exe")"
-    ZIP_WIN="$(cygpath -w "$OUT/UniversalDev-Windows-x64.zip")"
+    ZIP_WIN="$(cygpath -w "$OUT/UniversalDev-Windows-x64-v$VERSION.zip")"
     powershell -NoProfile -Command \
       "Compress-Archive -Path '$EXE_WIN' -DestinationPath '$ZIP_WIN' -Force"
     ;;
 
   aarch64-apple-darwin|x86_64-apple-darwin)
     if [ "$TARGET" = aarch64-apple-darwin ]; then ARCH=arm64; LABEL=AppleSilicon; else ARCH=x64; LABEL=Intel; fi
-    cp "$BUILD"/bundle/dmg/*.dmg "$OUT/UniversalDev-macOS-$ARCH.dmg"
+    cp "$BUILD"/bundle/dmg/*.dmg "$OUT/UniversalDev-macOS-$ARCH-v$VERSION.dmg"
     # ditto handles the space in "Universal Dev.app" correctly (zip splits it).
     ditto -c -k --sequesterRsrc --keepParent \
-      "$BUILD/bundle/macos/Universal Dev.app" "$OUT/UniversalDev-macOS-$LABEL.zip"
+      "$BUILD/bundle/macos/Universal Dev.app" "$OUT/UniversalDev-macOS-$LABEL-v$VERSION.zip"
     ;;
 
   x86_64-unknown-linux-gnu)
-    cp "$BUILD"/bundle/appimage/*.AppImage "$OUT/UniversalDev-Linux-x86_64.AppImage"
-    cp "$BUILD"/bundle/deb/*.deb "$OUT/UniversalDev-Linux-amd64.deb"
-    ( cd "$BUILD" && tar czf "$OUT/UniversalDev-Linux-x64.tar.gz" universal-dev )
+    cp "$BUILD"/bundle/appimage/*.AppImage "$OUT/UniversalDev-Linux-x86_64-v$VERSION.AppImage"
+    cp "$BUILD"/bundle/deb/*.deb "$OUT/UniversalDev-Linux-amd64-v$VERSION.deb"
+    ( cd "$BUILD" && tar czf "$OUT/UniversalDev-Linux-x64-v$VERSION.tar.gz" universal-dev )
     ;;
 
   *)
