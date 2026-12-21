@@ -6,24 +6,23 @@
   native-only + web workflows, SVG branding pipeline, Impeccable design system.
 - Credit enforcement: GPL-3.0, NOTICE, CREDITS.json, CI credit check, UI and
   binary credit.
-- QA added this session: C core unit tests (tests/c/sprt_test.c + CTest), SVG
-  pipeline checks (tool/svg-icons/test.mjs), wired into CI.
+- QA: C core unit tests (tests/c/sprt_test.c + CTest), SVG pipeline checks
+  (tool/svg-icons/test.mjs), wired into CI.
+- Agent Space + Agent Harness discipline: .agent-space/, VERSION, versioned
+  artifact names.
 
 ## Verified
-- sprt_test cross-compiles with the Android NDK (11/11 build steps).
-- SVG pipeline checks pass locally (node test.mjs).
-- YAML parses; no UTF-8 BOM in tracked text files.
-- impeccable detect returns [] (exit 0).
-- Earlier full CI: native run #31 all jobs green; release run #18 attempt 2 green
-  including Publish.
+- Native workflow run #33: all 11 jobs success on 7028a96.
+- Release workflow run #20: all 7 jobs success incl. Publish on 7028a96.
+- sprt_test cross-compiles with the Android NDK; SVG checks pass locally.
+- YAML parses; no BOM; impeccable detect []; credit check passes.
 
 ## Not verified
-- CTest execution locally (no host C/C++ toolchain; runs on CI ubuntu/windows).
 - macOS/iOS/Windows/Linux window backends beyond the Android stub.
 - Capacitor/Tauri actual app builds (scaffold + CLI check only).
+- v2.0.0 release: tag run #19 failed (macOS cancelled) -> no release yet.
 
 ## Next move
-1. Commit + push the QA work with this Agent Space and VERSION.
-2. Confirm both workflows are green on the pushed commit.
-3. Version artifact filenames (UniversalDev-<Target>-v<version>.ext) and record
-   SHA256 for each in ARTIFACTS.md.
+1. Push this checkpoint.
+2. Delete the v2.0.0 tag (never released) and re-create it on the verified commit.
+3. Confirm the tag run publishes v2.0.0, then hash the assets into ARTIFACTS.md.

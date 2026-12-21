@@ -42,3 +42,14 @@ Decision: maintain `.agent-space/` (STATE, ARTIFACTS, DECISIONS, HANDOFF) and a
 `VERSION` file; every claim points to evidence; artifacts are versioned.
 Why: durable memory across sessions and mechanically checkable "done".
 Rejected: chat-only memory; commit-hash artifact names.
+
+## 2026-12-21 - Re-point v2.0.0 tag (supersedes nothing; clarifies)
+
+Decision: the v2.0.0 tag created at 317ac79 will be deleted and re-created on the
+verified commit, because its release run #19 failed and NO v2.0.0 release was
+ever published. Re-pointing an unpublished tag is allowed; a published version is
+never overwritten.
+Why: the first tagged commit predates VERSION and versioned artifact names.
+Rejected: publishing v2.0.0 from the old tag (wrong asset names); bumping to
+v2.0.1 for no release-worthy change.
+
