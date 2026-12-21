@@ -1,0 +1,14 @@
+{
+  // Cloudflare Worker config. Deploy the built Flutter web output.
+  // Build first:  flutter build web --release   (samples/flutter-starter)
+  // Then copy it: dist/web
+  // Deploy:       npx wrangler deploy
+  "name": "universal-dev",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "../dist/web",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}
